@@ -40,16 +40,16 @@ Imagens ilustrativas com dados fictícios (nenhum projeto, branch ou autor real)
 
 ## Instalação
 
-O pacote ainda não está publicado no npm. Instale direto do GitHub:
-
-```sh
-opencode plugin add github:carlosstenzel/opencode-git-sidebar
-```
-
-Quando o pacote estiver no npm, o comando será:
+Instale pelo npm:
 
 ```sh
 opencode plugin add @carlosstenzel/opencode-git-sidebar
+```
+
+Ou direto do GitHub (npm não é obrigatório):
+
+```sh
+opencode plugin add github:carlosstenzel/opencode-git-sidebar
 ```
 
 O config é recarregado automaticamente. Para conferir:
@@ -63,7 +63,7 @@ Ou adicione manualmente em `~/.config/opencode/opencode.json`:
 
 ```json
 {
-  "plugins": ["github:carlosstenzel/opencode-git-sidebar"]
+  "plugins": ["@carlosstenzel/opencode-git-sidebar"]
 }
 ```
 

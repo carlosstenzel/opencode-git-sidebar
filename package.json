@@ -1,6 +1,6 @@
 {
   "name": "@carlosstenzel/opencode-git-sidebar",
-  "version": "0.1.0",
+  "version": "0.1.1",
   "description": "Git and PR sidebar for OpenCode Desktop: branches, commits, grouped files with inline diff, selective commits, pull requests and issues.",
   "license": "MIT",
   "author": "Carlos Stenzel",
@@ -45,8 +45,12 @@
     "solid-js": ">=1.9.0"
   },
   "peerDependenciesMeta": {
-    "@opencode/client": { "optional": true },
-    "effect": { "optional": true }
+    "@opencode/client": {
+      "optional": true
+    },
+    "effect": {
+      "optional": true
+    }
   },
   "devDependencies": {
     "@opencode/plugin": "2.4.3",

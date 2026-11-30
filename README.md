@@ -6,12 +6,29 @@ Plugin de GUI para o **OpenCode Desktop (Electron)** que adiciona um painel **Gi
 
 ## O que faz
 
-- Painel lateral com branch, alterações, ahead/behind e botões de refresh, push e criação de PR.
+- Painel lateral com cabeçalho estilo GitLens: repositório, badge da branch, chips de alterações/ahead/behind/upstream e botão de refresh.
+- Abas **Branches / Commits / PRs / Arquivos**:
+  - Branches: filtro, branch atual, ahead/behind, último commit, checkout, criar, mesclar e excluir (checkout com árvore suja e ações destrutivas pedem confirmação).
+  - Commits: hash curto, assunto, autor, tempo relativo e arquivos alterados (expanda a linha para ver a lista).
+  - PRs: lista aberta com ícone de status de checks e abertura no navegador.
+  - Arquivos: alterações agrupadas por tipo (Conflitos, Modificados, Adicionados, Removidos, Não rastreados) com contadores, badge de status colorido, nome em destaque + diretório atenuado e estatística `+/-` por arquivo, grupo e total. Seleção por arquivo, por grupo, `Selecionar todos` / `Limpar`, e barra fixa com o contador de selecionados e **Commit selecionados** (faz `git add` só dos arquivos marcados).
+  - Diff: clique no arquivo (ou no ícone de olho) para abrir o visualizador com linhas numeradas, gutter `+`/`-`, destaque do trecho alterado dentro da linha, quebra de linha opcional, copiar diff, `Incluir no commit` e navegação anterior/próximo (`K`/`J`) entre os arquivos selecionados — ou entre todos, quando o arquivo aberto não faz parte de uma seleção múltipla.
+- Barra de ações: refresh, push, pull, commit-all (com confirmação e mensagem) e novo PR.
 - Entrada no menu `+` da região lateral e botão na barra de abas do painel.
 - Linha com a branch no menu do projeto.
 - Pílula acima do composer com PRs abertos do diretório da sessão.
-- Comandos na paleta: `Git: open panel`, `Git: push branch`, `Git: create pull request`.
+- Comandos na paleta: `Git: open panel`, `Git: push branch`, `Git: pull`, `Git: create pull request`, `Git: commit all changes`, `Git: commit selected files`.
 - RPC no servidor do plugin usando `git` e `gh`.
+
+## Prévia
+
+Imagens ilustrativas com dados fictícios (nenhum projeto, branch ou autor real):
+
+![Visão geral do painel Git](docs/images/git-sidebar-overview.svg)
+
+![Aba Arquivos com seleção e estatísticas](docs/images/git-sidebar-files.svg)
+
+![Visualizador de diff](docs/images/git-sidebar-diff.svg)
 
 ## Requisitos
 
@@ -69,7 +86,9 @@ O `prepack` roda `typecheck` e `build` antes de empacotar.
 ## Notas
 
 - A API de GUI do OpenCode Desktop é experimental (`gui-experimental`).
-- Nenhuma ação de push/PR é executada automaticamente; tudo é explícito.
+- Nenhuma ação de push, pull, commit, merge, delete ou PR é executada automaticamente; tudo é explícito e as ações destrutivas pedem confirmação.
+- `commit all` adiciona todas as alterações (`git add -A`) antes de commitar.
+- Excluir branch usa `git branch -d` (exclusão segura; branches não mescladas são recusadas pelo git).
 - O plugin não mexe na configuração do navegador.
 
 ## Licença

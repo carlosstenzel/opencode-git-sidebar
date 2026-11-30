@@ -1,0 +1,58 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="800" viewBox="0 0 1200 800" role="img" aria-label="Mock do visualizador de diff com linhas numeradas, gutters e navegação">
+  <defs>
+    <linearGradient id="bg3" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#0f172a"/>
+      <stop offset="1" stop-color="#1e293b"/>
+    </linearGradient>
+  </defs>
+  <rect width="1200" height="800" fill="url(#bg3)"/>
+  <text x="48" y="64" fill="#e2e8f0" font-family="system-ui, sans-serif" font-size="30" font-weight="700">Visualizador de diff</text>
+  <text x="48" y="94" fill="#94a3b8" font-family="system-ui, sans-serif" font-size="16">Código fictício, sem dados reais · abre em dialog x-large</text>
+
+  <rect x="48" y="126" width="1104" height="608" rx="16" fill="#111827" stroke="#334155"/>
+  <rect x="72" y="152" width="1056" height="48" rx="10" fill="#1f2937" stroke="#475569"/>
+  <rect x="88" y="166" width="42" height="20" rx="6" fill="#7c3aed"/>
+  <text x="98" y="181" fill="#fff" font-family="system-ui, sans-serif" font-size="11" font-weight="700">M</text>
+  <text x="142" y="181" fill="#f8fafc" font-family="system-ui, sans-serif" font-size="14" font-weight="700">src/components/Hero.tsx</text>
+  <rect x="872" y="164" width="72" height="22" rx="7" fill="#065f46"/>
+  <text x="884" y="180" fill="#d1fae5" font-family="system-ui, sans-serif" font-size="11">+12 −4</text>
+  <text x="962" y="181" fill="#cbd5e1" font-family="system-ui, sans-serif" font-size="12">Copiar diff</text>
+  <text x="1060" y="181" fill="#cbd5e1" font-family="system-ui, sans-serif" font-size="12">↔ wrap</text>
+
+  <rect x="72" y="214" width="1056" height="444" rx="10" fill="#0b1220" stroke="#334155"/>
+  <text x="96" y="250" fill="#64748b" font-family="monospace" font-size="12">antigo</text>
+  <text x="164" y="250" fill="#64748b" font-family="monospace" font-size="12">novo</text>
+  <text x="236" y="250" fill="#a78bfa" font-family="monospace" font-size="12">@@ -12,7 +12,9 @@ export function Hero()</text>
+  <line x1="88" y1="264" x2="1112" y2="264" stroke="#334155"/>
+
+  <g font-family="monospace" font-size="13">
+    <text x="96" y="296" fill="#64748b">11</text><text x="164" y="296" fill="#64748b">11</text><text x="236" y="296" fill="#cbd5e1">  export function Hero() {</text>
+    <text x="96" y="324" fill="#64748b">12</text><text x="164" y="324" fill="#64748b">12</text><text x="236" y="324" fill="#cbd5e1">    return (</text>
+
+    <rect x="84" y="336" width="1032" height="28" fill="#064e3b" opacity="0.42"/>
+    <text x="96" y="356" fill="#475569">—</text><text x="164" y="356" fill="#34d399">13</text><text x="204" y="356" fill="#34d399">+</text><text x="236" y="356" fill="#d1fae5">      &lt;section className=&quot;hero&quot;&gt;</text>
+
+    <rect x="84" y="366" width="1032" height="28" fill="#7f1d1d" opacity="0.34"/>
+    <text x="96" y="386" fill="#f87171">13</text><text x="164" y="386" fill="#475569">—</text><text x="204" y="386" fill="#f87171">-</text><text x="236" y="386" fill="#fecaca">      &lt;div className=&quot;banner&quot;&gt;</text>
+
+    <text x="96" y="414" fill="#475569">—</text><text x="164" y="414" fill="#34d399">14</text><text x="204" y="414" fill="#34d399">+</text><text x="236" y="414" fill="#d1fae5">        &lt;h1&gt;Nova home&lt;/h1&gt;</text>
+    <text x="96" y="442" fill="#64748b">14</text><text x="164" y="442" fill="#64748b">15</text><text x="236" y="442" fill="#cbd5e1">        &lt;p&gt;Texto de exemplo&lt;/p&gt;</text>
+
+    <rect x="84" y="454" width="1032" height="28" fill="#7f1d1d" opacity="0.34"/>
+    <text x="96" y="474" fill="#f87171">15</text><text x="164" y="474" fill="#475569">—</text><text x="204" y="474" fill="#f87171">-</text><text x="236" y="474" fill="#fecaca">      &lt;/div&gt;</text>
+
+    <text x="96" y="502" fill="#475569">—</text><text x="164" y="502" fill="#34d399">16</text><text x="204" y="502" fill="#34d399">+</text><text x="236" y="502" fill="#d1fae5">      &lt;/section&gt;</text>
+    <text x="96" y="530" fill="#64748b">16</text><text x="164" y="530" fill="#64748b">17</text><text x="236" y="530" fill="#cbd5e1">    )</text>
+    <text x="96" y="558" fill="#64748b">17</text><text x="164" y="558" fill="#64748b">18</text><text x="236" y="558" fill="#cbd5e1">  }</text>
+
+    <text x="236" y="598" fill="#64748b">\ No newline at end of file</text>
+  </g>
+
+  <rect x="72" y="672" width="1056" height="42" rx="9" fill="#1f2937" stroke="#475569"/>
+  <g font-family="system-ui, sans-serif" font-size="12" fill="#cbd5e1">
+    <text x="92" y="699">2 de 3 arquivos selecionados</text>
+    <text x="420" y="699">K  anterior</text>
+    <text x="520" y="699">J  próximo</text>
+    <text x="900" y="699">Incluir no commit ✓</text>
+  </g>
+</svg>

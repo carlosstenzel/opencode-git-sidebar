@@ -1,0 +1,79 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="800" viewBox="0 0 1200 800" role="img" aria-label="Mock do painel lateral Git no OpenCode Desktop">
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#0f172a"/>
+      <stop offset="1" stop-color="#1e293b"/>
+    </linearGradient>
+    <linearGradient id="card" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#ffffff" stop-opacity="0.10"/>
+      <stop offset="1" stop-color="#ffffff" stop-opacity="0.04"/>
+    </linearGradient>
+  </defs>
+  <rect width="1200" height="800" fill="url(#bg)"/>
+  <text x="48" y="66" fill="#e2e8f0" font-family="system-ui, sans-serif" font-size="30" font-weight="700">Git sidebar — visão geral</text>
+  <text x="48" y="96" fill="#94a3b8" font-family="system-ui, sans-serif" font-size="16">Mock com dados fictícios · OpenCode Desktop (Electron)</text>
+
+  <rect x="48" y="130" width="1104" height="610" rx="16" fill="#0b1220" stroke="#334155"/>
+  <circle cx="80" cy="162" r="6" fill="#f87171"/>
+  <circle cx="100" cy="162" r="6" fill="#fbbf24"/>
+  <circle cx="120" cy="162" r="6" fill="#34d399"/>
+  <text x="150" y="168" fill="#64748b" font-family="system-ui, sans-serif" font-size="13">meu-projeto — OpenCode</text>
+
+  <rect x="872" y="130" width="280" height="610" fill="#111827" stroke="#334155"/>
+  <rect x="884" y="150" width="256" height="580" rx="10" fill="url(#card)" stroke="#334155"/>
+
+  <rect x="900" y="168" width="224" height="74" rx="9" fill="#1f2937" stroke="#475569"/>
+  <text x="916" y="194" fill="#f8fafc" font-family="system-ui, sans-serif" font-size="14" font-weight="700">meu-projeto</text>
+  <rect x="916" y="204" width="126" height="20" rx="10" fill="#7c3aed"/>
+  <text x="924" y="218" fill="#fff" font-family="system-ui, sans-serif" font-size="11">feature/nova-home</text>
+  <rect x="1050" y="204" width="58" height="20" rx="10" fill="#334155"/>
+  <text x="1059" y="218" fill="#e2e8f0" font-family="system-ui, sans-serif" font-size="11">↑ 2 ↓ 1</text>
+
+  <g font-family="system-ui, sans-serif" font-size="12">
+    <rect x="900" y="254" width="106" height="30" rx="7" fill="#7c3aed"/>
+    <text x="928" y="274" fill="#fff" font-weight="700">Branches</text>
+    <rect x="1012" y="254" width="94" height="30" rx="7" fill="#1f2937"/>
+    <text x="1032" y="274" fill="#cbd5e1">Commits</text>
+    <rect x="1112" y="254" width="76" height="30" rx="7" fill="#1f2937"/>
+    <text x="1130" y="274" fill="#cbd5e1">PRs</text>
+
+    <rect x="900" y="298" width="224" height="34" rx="8" fill="#1f2937" stroke="#475569"/>
+    <text x="912" y="320" fill="#94a3b8">Filtrar branches</text>
+
+    <rect x="900" y="342" width="224" height="54" rx="8" fill="#1f2937" stroke="#475569"/>
+    <circle cx="918" cy="358" r="4" fill="#34d399"/>
+    <text x="930" y="362" fill="#f8fafc" font-weight="700">main</text>
+    <text x="930" y="382" fill="#94a3b8">atual · ahead 2</text>
+
+    <rect x="900" y="404" width="224" height="54" rx="8" fill="#1f2937" stroke="#475569"/>
+    <circle cx="918" cy="420" r="4" fill="#60a5fa"/>
+    <text x="930" y="424" fill="#f8fafc">feature/nova-home</text>
+    <text x="930" y="444" fill="#94a3b8">a1b2c3d · Ajusta hero</text>
+
+    <rect x="900" y="466" width="224" height="54" rx="8" fill="#1f2937" stroke="#475569"/>
+    <circle cx="918" cy="482" r="4" fill="#fbbf24"/>
+    <text x="930" y="486" fill="#f8fafc">bugfix/menu-mobile</text>
+    <text x="930" y="506" fill="#94a3b8">9f8e7d6 · Corrige overlay</text>
+
+    <rect x="900" y="530" width="224" height="54" rx="8" fill="#1f2937" stroke="#475569"/>
+    <circle cx="918" cy="546" r="4" fill="#f472b6"/>
+    <text x="930" y="550" fill="#f8fafc">docs/readme</text>
+    <text x="930" y="570" fill="#94a3b8">4c5d6e7 · Atualiza docs</text>
+
+    <rect x="900" y="634" width="224" height="44" rx="9" fill="#7c3aed"/>
+    <text x="966" y="661" fill="#fff" font-weight="700">Commit selecionados</text>
+  </g>
+
+  <g font-family="system-ui, sans-serif" fill="#94a3b8" font-size="14">
+    <text x="92" y="220">Área de trabalho</text>
+    <rect x="92" y="240" width="724" height="360" rx="10" fill="#111827" stroke="#334155"/>
+    <text x="120" y="284" fill="#e2e8f0" font-size="18" font-weight="700">Selecione arquivos e revise o diff antes de commitar</text>
+    <text x="120" y="320">O painel acompanha a sessão atual e agrupa as alterações por tipo.</text>
+    <rect x="120" y="352" width="668" height="52" rx="8" fill="#1f2937" stroke="#475569"/>
+    <text x="140" y="385" fill="#cbd5e1">src/components/Hero.tsx    +12 −4</text>
+    <rect x="120" y="416" width="668" height="52" rx="8" fill="#1f2937" stroke="#475569"/>
+    <text x="140" y="449" fill="#cbd5e1">src/styles/global.css         +3 −1</text>
+    <rect x="120" y="480" width="668" height="52" rx="8" fill="#1f2937" stroke="#475569"/>
+    <text x="140" y="513" fill="#cbd5e1">docs/CHANGELOG.md            +8 −0</text>
+  </g>
+</svg>

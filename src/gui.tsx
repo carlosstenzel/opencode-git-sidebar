@@ -9,7 +9,7 @@ import {
   Style,
   type SessionPanelMenuItem,
 } from "@opencode/plugin/gui"
-import { createEffect, createMemo, createSignal, For, onCleanup, onMount, Show } from "solid-js"
+import { createEffect, createMemo, createSignal, For, on, onCleanup, onMount, Show } from "solid-js"
 import {
   CHANGE_KINDS,
   type ChangeKind,
@@ -22,6 +22,8 @@ import {
   statBlocks,
 } from "./diff"
 import { Git } from "./rpc"
+import { createLatestGuard, capture, relative } from "./ui-helpers.js"
+import { load, type LoadDeps } from "./gui-load.js"
 import { css } from "./style"
 
 type Status = {
@@ -113,21 +115,6 @@ type Result = { ok: boolean; text: string }
 type Tab = "branches" | "commits" | "pulls" | "issues" | "files"
 type BranchAction = "checkout" | "create" | "delete" | "merge"
 
-function relative(iso: string) {
-  if (!iso) return ""
-  const date = new Date(iso)
-  const diff = Date.now() - date.getTime()
-  if (!Number.isFinite(diff)) return ""
-  if (diff < 60_000) return "agora"
-  const minutes = Math.floor(diff / 60_000)
-  if (minutes < 60) return `${minutes}m`
-  const hours = Math.floor(minutes / 60)
-  if (hours < 24) return `${hours}h`
-  const days = Math.floor(hours / 24)
-  if (days < 30) return `${days}d`
-  return new Date(iso).toLocaleDateString()
-}
-
 export default Plugin.define({
   i18n: {
     en: {
@@ -200,6 +187,9 @@ export default Plugin.define({
       "git.filter.placeholder": "name or commit",
       "git.files": "files",
       "git.noRepo": "No Git repository in this session directory.",
+      "git.now": "now",
+      "git.loading": "Loading…",
+      "git.retry": "Retry",
       "git.branches.empty": "No branches match this filter.",
       "git.commits.empty": "No commits yet.",
       "git.pulls.empty": "No open pull requests.",
@@ -299,6 +289,9 @@ export default Plugin.define({
       "git.filter.placeholder": "nome ou commit",
       "git.files": "arquivos",
       "git.noRepo": "Sem repositório Git neste diretório da sessão.",
+      "git.now": "agora",
+      "git.loading": "Carregando…",
+      "git.retry": "Tentar novamente",
       "git.branches.empty": "Nenhuma branch corresponde ao filtro.",
       "git.commits.empty": "Ainda não há commits.",
       "git.pulls.empty": "Nenhum PR aberto.",
@@ -332,6 +325,9 @@ export default Plugin.define({
 
   setup(ctx) {
     const ui = ctx.ui
+    const guard = createLatestGuard()
+    onCleanup(() => guard.invalidate())
+    const lastDirRef = { current: "" }
     const panelKey = () => `${ctx.id}:main`
     const directory = () => ctx.sessions.current()?.directory
 
@@ -342,6 +338,7 @@ export default Plugin.define({
     const [commits, setCommits] = createSignal<Commit[]>([])
     const [changes, setChanges] = createSignal<Change[]>([])
     const [busy, setBusy] = createSignal(false)
+    const [loaded, setLoaded] = createSignal(false)
     const [error, setError] = createSignal<string>()
     const [tab, setTab] = createSignal<Tab>("branches")
     const [filter, setFilter] = createSignal("")
@@ -880,48 +877,57 @@ export default Plugin.define({
       )
     }
 
-    async function load() {
-      const dir = directory()
-      if (!dir) {
-        setStatus(undefined)
-        setPulls([])
-        setIssues([])
-        setBranches([])
-        setCommits([])
-        setChanges([])
-        setSelected(new Set<string>())
-        return
-      }
-      setBusy(true)
-      setError(undefined)
-      try {
-        const [nextStatus, nextPulls, nextIssues, nextBranches, nextCommits, nextChanges] = (await Promise.all([
-          ctx.client.rpc(Git).status({ directory: dir }),
-          ctx.client.rpc(Git).pulls({ directory: dir }),
-          ctx.client.rpc(Git).issues({ directory: dir }),
-          ctx.client.rpc(Git).branches({ directory: dir, limit: 60 }),
-          ctx.client.rpc(Git).commits({ directory: dir, limit: 20 }),
-          ctx.client.rpc(Git).changes({ directory: dir }),
-        ])) as [Status, Pull[], Issue[], Branch[], Commit[], Change[]]
-        setStatus(nextStatus)
-        setPulls(nextPulls)
-        setIssues(nextIssues)
-        setBranches(nextBranches)
-        setCommits(nextCommits)
-        setChanges(nextChanges)
-        const valid = new Set(nextChanges.map((change) => change.path))
-        setSelected(new Set([...selected()].filter((path) => valid.has(path))))
-      } catch (cause) {
-        setError(cause instanceof Error ? cause.message : String(cause))
-      } finally {
-        setBusy(false)
-      }
-    }
+    createEffect(on(directory, (current) => void load(current, {
+      directory,
+      guard,
+      rpc: {
+        status: (d) => ctx.client.rpc(Git).status({ directory: d }) as Promise<Status>,
+        pulls: (d) => ctx.client.rpc(Git).pulls({ directory: d }) as Promise<Pull[]>,
+        issues: (d) => ctx.client.rpc(Git).issues({ directory: d }) as Promise<Issue[]>,
+        branches: (d, l = 60) => ctx.client.rpc(Git).branches({ directory: d, limit: l }) as Promise<Branch[]>,
+        commits: (d, l = 20) => ctx.client.rpc(Git).commits({ directory: d, limit: l }) as Promise<Commit[]>,
+        changes: (d) => ctx.client.rpc(Git).changes({ directory: d }) as Promise<Change[]>,
+      },
+      setStatus,
+      setPulls,
+      setIssues,
+      setBranches,
+      setCommits,
+      setChanges,
+      setSelected,
+      selected: () => selected(),
+      setBusy,
+      setLoaded,
+      setError,
+      lastDirRef,
+    })))
 
-    createEffect(() => {
-      directory()
-      void load()
+    const buildDeps = (): LoadDeps => ({
+      directory,
+      guard,
+      rpc: {
+        status: (d) => ctx.client.rpc(Git).status({ directory: d }) as Promise<Status>,
+        pulls: (d) => ctx.client.rpc(Git).pulls({ directory: d }) as Promise<Pull[]>,
+        issues: (d) => ctx.client.rpc(Git).issues({ directory: d }) as Promise<Issue[]>,
+        branches: (d, l = 60) => ctx.client.rpc(Git).branches({ directory: d, limit: l }) as Promise<Branch[]>,
+        commits: (d, l = 20) => ctx.client.rpc(Git).commits({ directory: d, limit: l }) as Promise<Commit[]>,
+        changes: (d) => ctx.client.rpc(Git).changes({ directory: d }) as Promise<Change[]>,
+      },
+      setStatus,
+      setPulls,
+      setIssues,
+      setBranches,
+      setCommits,
+      setChanges,
+      setSelected,
+      selected: () => selected(),
+      setBusy,
+      setLoaded,
+      setError,
+      lastDirRef,
     })
+
+    const reload = () => load(directory(), buildDeps())
 
     function openPanel() {
       const session = ctx.sessions.current()
@@ -956,20 +962,20 @@ export default Plugin.define({
       }
       setBusy(true)
       try {
-        const result = (await (() => {
+        const result = await capture(async (): Promise<Result> => {
           switch (kind) {
             case "push":
-              return ctx.client.rpc(Git).push({ directory: dir })
+              return (await ctx.client.rpc(Git).push({ directory: dir })) as Result
             case "pull":
-              return ctx.client.rpc(Git).pull({ directory: dir })
+              return (await ctx.client.rpc(Git).pull({ directory: dir })) as Result
             case "pr":
-              return ctx.client.rpc(Git).pr({ directory: dir })
+              return (await ctx.client.rpc(Git).pr({ directory: dir })) as Result
             case "commit":
-              return ctx.client.rpc(Git).commit({ directory: dir, message })
+              return (await ctx.client.rpc(Git).commit({ directory: dir, message })) as Result
           }
-        })()) as Result
+        }) as Result
         await notify(result)
-        await load()
+        await reload()
       } finally {
         setBusy(false)
       }
@@ -998,10 +1004,12 @@ export default Plugin.define({
       if (!confirmed) return
       setBusy(true)
       try {
-        const result = (await ctx.client.rpc(Git).commitSelected({ directory: dir, message, files })) as Result
+        const result = await capture(async (): Promise<Result> => {
+          return (await ctx.client.rpc(Git).commitSelected({ directory: dir, message, files })) as Result
+        }) as Result
         await notify(result)
         if (result.ok) clearFiles()
-        await load()
+        await reload()
       } finally {
         setBusy(false)
       }
@@ -1052,11 +1060,13 @@ export default Plugin.define({
       }
       setBusy(true)
       try {
-        const result = (await ctx.client
-          .rpc(Git)
-          .branchAction({ directory: dir, action: kind, name: target })) as Result
+        const result = await capture(async (): Promise<Result> => {
+          return (await ctx.client
+            .rpc(Git)
+            .branchAction({ directory: dir, action: kind, name: target })) as Result
+        }) as Result
         await notify(result)
-        await load()
+        await reload()
       } finally {
         setBusy(false)
       }
@@ -1083,7 +1093,14 @@ export default Plugin.define({
       render: () => (
         <div class="gs-root">
           <Show when={error()}>
-            {(message) => <div class="gs-error">{ctx.t("git.error")}: {message()}</div>}
+            {(message) => (
+              <div class="gs-error" role="alert">
+                {ctx.t("git.error")}: {message()}
+                <ui.Button size="small" onClick={() => { setError(undefined); void reload() }}>
+                  {ctx.t("git.retry")}
+                </ui.Button>
+              </div>
+            )}
           </Show>
 
           <div class="gs-card">
@@ -1166,7 +1183,7 @@ export default Plugin.define({
                 label={ctx.t("git.refresh")}
                 size="small"
                 busy={busy()}
-                onClick={() => void load()}
+                onClick={() => void reload()}
               />
             </ui.Tooltip>
             <ui.Button size="small" busy={busy()} onClick={() => void act("push")}>
@@ -1192,7 +1209,14 @@ export default Plugin.define({
             </ui.Tooltip>
           </div>
 
-          <Show when={status()} fallback={<div class="gs-empty">{ctx.t("git.noRepo")}</div>}>
+          <Show
+            when={status()?.repo}
+            fallback={
+              busy() && !loaded()
+                ? <div class="gs-empty">{ctx.t("git.loading")}</div>
+                : <div class="gs-empty">{ctx.t("git.noRepo")}</div>
+            }
+          >
             <Show when={tab() !== "files"} fallback={<FilesPane />}>
               <div class="gs-scroll">
                 <Show when={tab() === "branches"}>
@@ -1278,7 +1302,7 @@ export default Plugin.define({
                               <div class="gs-detail">
                                 <span>{commit.author}</span>
                                 <span>·</span>
-                                <span>{relative(commit.date)}</span>
+                                <span>{relative(commit.date, ctx.t("git.now"))}</span>
                               </div>
                             </div>
                             <span class="gs-chip">
@@ -1337,7 +1361,7 @@ export default Plugin.define({
                           <div class="gs-row-main">
                             <div class="gs-name">#{issue.number} {issue.title}</div>
                             <div class="gs-sub">
-                              {[issue.author, relative(issue.date)].filter(Boolean).join(" · ")}
+                              {[issue.author, relative(issue.date, ctx.t("git.now"))].filter(Boolean).join(" · ")}
                             </div>
                             <Show when={issue.labels.length > 0}>
                               <div class="gs-chips">

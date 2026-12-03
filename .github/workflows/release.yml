@@ -21,8 +21,9 @@ jobs:
           fetch-depth: 0
       - uses: actions/setup-node@v7
         with:
-          node-version: 22
-          cache: npm
+          # npm >= 11.5.1 is required for OIDC trusted publishing.
+          node-version: 24
+          package-manager-cache: false
           registry-url: https://registry.npmjs.org
       - run: npm ci
       - run: git fetch --no-tags origin +refs/heads/main:refs/remotes/origin/main
@@ -31,9 +32,7 @@ jobs:
       - run: npm test
       - run: npm run build
       - run: node scripts/verify-package.mjs
-      - run: npm publish --provenance --access public
-        env:
-          NODE_AUTH_TOKEN: ${{ secrets.NPM_TOKEN }}
+      - run: npm publish --access public
       - run: gh release create "$GITHUB_REF_NAME" --verify-tag --title "$GITHUB_REF_NAME" --generate-notes
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}

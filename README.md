@@ -2,6 +2,8 @@
 
 [English](README.md) · [Português (Brasil)](README-pt-br.md)
 
+[npm](https://www.npmjs.com/package/@carlosstenzel/opencode-git-sidebar)
+
 A GUI plugin for **OpenCode Desktop (Electron)** that adds a **Git/PR** panel to the side region — the same region used by the browser panel.
 
 > Not to be confused with OpenCode Rune: Rune uses Luau plugins and does not load this package's `gui-experimental` API.

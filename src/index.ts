@@ -3,6 +3,7 @@ import { lstat, readFile } from "node:fs/promises"
 import { basename, join } from "node:path"
 import { promisify } from "node:util"
 import { Plugin } from "@opencode/plugin"
+import { parseNumstat, parseStatus, splitRecord, type Change, type Stat } from "./git-parse.js"
 import { Git } from "./rpc.js"
 
 const exec = promisify(execFile)
@@ -42,8 +43,6 @@ type Commit = {
   date: string
   files: string[]
 }
-type Stat = { additions: number; deletions: number; binary: boolean }
-type Change = { status: string; path: string; from?: string } & Partial<Stat>
 type Pull = {
   number: number
   title: string
@@ -109,47 +108,6 @@ async function repoRoot(directory: string, signal?: AbortSignal) {
 async function diffBase(directory: string, signal?: AbortSignal) {
   if (await runOptional("git", ["rev-parse", "--verify", "--quiet", "HEAD"], directory, signal)) return "HEAD"
   return (await runOptional("git", ["hash-object", "-t", "tree", "/dev/null"], directory, signal)) || EMPTY_TREE
-}
-
-// Parses `git status --porcelain -z`: `XY path\0`, with the original path as an extra field after a rename or copy.
-function parseStatus(raw: string) {
-  const fields = raw.split("\0")
-  const changes: Change[] = []
-  for (let index = 0; index < fields.length; index++) {
-    const field = fields[index]
-    if (field.length < 4) continue
-    const code = field.slice(0, 2)
-    const change: Change = { status: code.trim(), path: field.slice(3) }
-    if (code.includes("R") || code.includes("C")) {
-      const from = fields[++index]
-      if (from) change.from = from
-    }
-    changes.push(change)
-  }
-  return changes
-}
-
-// Parses `git diff --numstat -z`: `added\tdeleted\tpath\0`, or `added\tdeleted\t\0old\0new\0` for a rename.
-function parseNumstat(raw: string) {
-  const stats = new Map<string, Stat>()
-  const fields = raw.split("\0")
-  for (let index = 0; index < fields.length; index++) {
-    const match = /^(-|\d+)\t(-|\d+)\t([\s\S]*)$/.exec(fields[index])
-    if (!match) continue
-    let path = match[3]
-    if (!path) {
-      index += 2
-      path = fields[index] ?? ""
-    }
-    if (!path) continue
-    const binary = match[1] === "-" || match[2] === "-"
-    stats.set(path, {
-      additions: binary ? 0 : Number(match[1]) || 0,
-      deletions: binary ? 0 : Number(match[2]) || 0,
-      binary,
-    })
-  }
-  return stats
 }
 
 // Lines an untracked file would add. Undefined when it is not a regular file or is too large to count cheaply.
@@ -238,17 +196,6 @@ async function counts(upstream: string, ref: string, directory: string, signal?:
   )
   const [behind, ahead] = raw.split(/\s+/).map((value) => Number(value) || 0)
   return { ahead, behind }
-}
-
-function splitRecord(line: string) {
-  const parts = line.split("\x1f")
-  return {
-    hash: parts[0] ?? "",
-    short: parts[1] ?? "",
-    subject: parts[2] ?? "",
-    author: parts[3] ?? "",
-    date: parts[4] ?? "",
-  }
 }
 
 export default Plugin.define({

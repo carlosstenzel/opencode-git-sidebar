@@ -21,8 +21,11 @@ import {
   splitPath,
   statBlocks,
 } from "./diff"
+import { buildGraph, type Graph, type GraphRow } from "./graph"
+import { GraphCanvas } from "./graph-canvas"
+import { laneWidth } from "./graph-theme"
 import { Git } from "./rpc"
-import { createLatestGuard, capture, relative } from "./ui-helpers.js"
+import { capture, createLatestGuard, errorMessage, relative } from "./ui-helpers.js"
 import { load, type LoadDeps } from "./gui-load.js"
 import { css } from "./style"
 
@@ -54,6 +57,8 @@ type Commit = {
   author: string
   date: string
   files: string[]
+  parents: string[]
+  refs: string[]
 }
 
 type Change = {
@@ -123,6 +128,9 @@ type Issue = {
 type Result = { ok: boolean; text: string }
 type Tab = "branches" | "commits" | "pulls" | "issues" | "files"
 type BranchAction = "checkout" | "create" | "delete" | "merge"
+type BranchView = "list" | "graph"
+type GraphState = { layout: Graph; commits: Commit[] }
+type GraphEntry = { row: GraphRow; commit: Commit }
 
 export default Plugin.define({
   i18n: {
@@ -192,6 +200,9 @@ export default Plugin.define({
       "git.tab.pulls": "PRs",
       "git.tab.issues": "Issues",
       "git.tab.files": "Files",
+      "git.view.list": "List",
+      "git.view.graph": "Graph",
+      "git.graph.loading": "Loading graph…",
       "git.filter": "Filter branches",
       "git.filter.placeholder": "name or commit",
       "git.files": "files",
@@ -294,6 +305,9 @@ export default Plugin.define({
       "git.tab.pulls": "PRs",
       "git.tab.issues": "Issues",
       "git.tab.files": "Arquivos",
+      "git.view.list": "Lista",
+      "git.view.graph": "Grafo",
+      "git.graph.loading": "Carregando grafo…",
       "git.filter": "Filtrar branches",
       "git.filter.placeholder": "nome ou commit",
       "git.files": "arquivos",
@@ -336,7 +350,10 @@ export default Plugin.define({
     const ui = ctx.ui
     const guard = createLatestGuard()
     onCleanup(() => guard.invalidate())
+    const graphGuard = createLatestGuard()
+    onCleanup(() => graphGuard.invalidate())
     const lastDirRef = { current: "" }
+    let graphDir = ""
     const panelKey = () => `${ctx.id}:main`
     const directory = () => ctx.sessions.current()?.directory
 
@@ -351,9 +368,16 @@ export default Plugin.define({
     const [error, setError] = createSignal<string>()
     const [tab, setTab] = createSignal<Tab>("branches")
     const [filter, setFilter] = createSignal("")
+    const [view, setView] = createSignal<BranchView>("list")
+    const [graph, setGraph] = createSignal<GraphState>()
+    const [graphLoading, setGraphLoading] = createSignal(false)
     const [expanded, setExpanded] = createSignal<string>()
     const [selected, setSelected] = createSignal<Set<string>>(new Set())
     const [collapsed, setCollapsed] = createSignal<ReadonlySet<ChangeKind>>(new Set())
+
+    // Scroll host of the commit/branch lists: offsetTop of a `data-graph-row` is
+    // relative to it, so the overlapping GraphCanvas can align its dots.
+    let graphScroll: HTMLDivElement | undefined
 
     const filteredBranches = createMemo(() => {
       const query = filter().trim().toLowerCase()
@@ -362,6 +386,49 @@ export default Plugin.define({
         (branch) =>
           branch.name.toLowerCase().includes(query) || branch.subject.toLowerCase().includes(query),
       )
+    })
+
+    // `%D` keeps decoration prefixes; branch matching needs the plain names.
+    function decorationNames(refs: string[]): string[] {
+      return refs.map((ref) => {
+        const name = ref.startsWith("HEAD -> ") ? ref.slice("HEAD -> ".length) : ref
+        return name.startsWith("tag: ") ? name.slice("tag: ".length) : name
+      })
+    }
+
+    // A graph row can carry several refs; prefer a branch the user can still act on.
+    function branchAt(commit: Commit): Branch | undefined {
+      if (!commit.refs.length) return undefined
+      const names = new Set(decorationNames(commit.refs))
+      const matches = branches().filter((branch) => names.has(branch.name))
+      const isRemote = (branch: Branch) =>
+        branch.name.startsWith("origin/") || branch.name.startsWith("upstream/")
+      // Prefer a local branch so the row keeps its current/ahead-behind affordances.
+      return (
+        matches.find((branch) => branch.current) ??
+        matches.find((branch) => !isRemote(branch)) ??
+        matches[0]
+      )
+    }
+
+    const commitGraph = createMemo(() => buildGraph(commits()))
+
+    const graphRows = createMemo(() => {
+      const state = graph()
+      if (!state) return { rows: [] as GraphEntry[], lanes: 0 }
+      const query = filter().trim().toLowerCase()
+      const commits = query
+        ? state.commits.filter((commit) =>
+            [commit.subject, commit.hash, commit.short, ...decorationNames(commit.refs)].some((text) =>
+              text.toLowerCase().includes(query),
+            ),
+          )
+        : state.commits
+      const layout = query ? buildGraph(commits) : state.layout
+      return {
+        lanes: layout.lanes,
+        rows: layout.rows.map((row, index) => ({ row, commit: commits[index] })),
+      }
     })
 
     const fileItems = createMemo<FileItem[]>(() =>
@@ -628,6 +695,112 @@ export default Plugin.define({
             </div>
           </Show>
         </div>
+      )
+    }
+
+    function BranchActions(props: { branch: Branch }) {
+      return (
+        <Show when={!props.branch.current}>
+          <div class="gs-actions" onClick={(event) => event.stopPropagation()}>
+            <ui.Tooltip value={ctx.t("git.branch.checkout")}>
+              <ui.IconButton
+                icon="arrow-right"
+                label={ctx.t("git.branch.checkout")}
+                size="small"
+                busy={busy()}
+                onClick={() => void branchAct("checkout", props.branch.name)}
+              />
+            </ui.Tooltip>
+            <ui.Tooltip value={ctx.t("git.branch.merge")}>
+              <ui.IconButton
+                icon="branch-out"
+                label={ctx.t("git.branch.merge")}
+                size="small"
+                busy={busy()}
+                onClick={() => void branchAct("merge", props.branch.name)}
+              />
+            </ui.Tooltip>
+            <ui.Tooltip value={ctx.t("git.branch.delete")}>
+              <ui.IconButton
+                icon="close"
+                label={ctx.t("git.branch.delete")}
+                size="small"
+                busy={busy()}
+                onClick={() => void branchAct("delete", props.branch.name)}
+              />
+            </ui.Tooltip>
+          </div>
+        </Show>
+      )
+    }
+
+    // Graph view of every branch tip: read-only rows, with branch actions still available.
+    function BranchGraph() {
+      return (
+        <Show when={!graphLoading()} fallback={<div class="gs-empty">{ctx.t("git.graph.loading")}</div>}>
+          <Show
+            when={graphRows().rows.length > 0}
+            fallback={<div class="gs-empty">{ctx.t("git.commits.empty")}</div>}
+          >
+            <GraphCanvas
+              rows={() => graphRows().rows.map((entry) => entry.row)}
+              commits={() => graphRows().rows.map((entry) => entry.commit)}
+              lanes={() => graphRows().lanes}
+              target={() => graphScroll}
+            />
+            <For each={graphRows().rows}>
+              {(entry) => {
+                const branch = () => branchAt(entry.commit)
+                return (
+                  <div
+                    class="gs-row gs-row-static gs-graphrow"
+                    data-graph-row="true"
+                    style={{ "padding-left": `${8 + laneWidth(graphRows().lanes)}px` }}
+                  >
+                    <ui.Icon name={branch()?.current ? "check" : "branch"} size="small" />
+                    <div class="gs-row-main">
+                      <div class="gs-name">{entry.commit.subject || entry.commit.short}</div>
+                      <div class="gs-detail">
+                        <span class="gs-mono">{entry.commit.short}</span>
+                      </div>
+                      <Show when={entry.commit.refs.length > 0}>
+                        <div class="gs-chips">
+                          <For each={entry.commit.refs.slice(0, 3)}>
+                            {(ref) => (
+                              <span class="gs-ref" title={ref}>
+                                {ref}
+                              </span>
+                            )}
+                          </For>
+                          <Show when={entry.commit.refs.length > 3}>
+                            <span class="gs-ref" title={entry.commit.refs.join(", ")}>
+                              +{entry.commit.refs.length - 3}
+                            </span>
+                          </Show>
+                        </div>
+                      </Show>
+                    </div>
+                    <Show when={branch()}>
+                      {(current) => (
+                        <>
+                          <div class="gs-chips">
+                            <Show when={current().ahead > 0}>
+                              <span class="gs-chip">{ctx.t("git.ahead", { count: current().ahead })}</span>
+                            </Show>
+                            <Show when={current().behind > 0}>
+                              <span class="gs-chip">{ctx.t("git.behind", { count: current().behind })}</span>
+                            </Show>
+                          </div>
+                          <BranchActions branch={current()} />
+                        </>
+                      )}
+                    </Show>
+                  </div>
+                )
+              }}
+            </For>
+          </Show>
+        </Show>
       )
     }
 
@@ -936,7 +1109,12 @@ export default Plugin.define({
       lastDirRef,
     })
 
-    const reload = () => load(directory(), buildDeps())
+    // Refreshing state also refreshes the branch graph, otherwise commits made
+    // after this panel opened stay invisible there until the view is toggled.
+    const reload = async () => {
+      await load(directory(), buildDeps())
+      if (view() === "graph") await loadGraph()
+    }
 
     function openPanel() {
       const session = ctx.sessions.current()
@@ -1081,6 +1259,38 @@ export default Plugin.define({
       }
     }
 
+    async function loadGraph() {
+      const dir = directory()
+      if (!dir) return
+      // A different directory must never show the previous repository's graph.
+      if (dir !== graphDir) {
+        graphDir = dir
+        setGraph(undefined)
+        setError(undefined)
+      }
+      const token = graphGuard.next()
+      setGraphLoading(true)
+      try {
+        const commits = (await ctx.client
+          .rpc(Git)
+          .commits({ directory: dir, limit: 100, all: true })) as Commit[]
+        if (!graphGuard.isCurrent(token)) return
+        setGraph({ layout: buildGraph(commits), commits })
+        setError(undefined)
+      } catch (cause) {
+        if (!graphGuard.isCurrent(token)) return
+        setError(errorMessage(cause))
+      } finally {
+        if (graphGuard.isCurrent(token)) setGraphLoading(false)
+      }
+    }
+
+    createEffect(
+      on([view, directory], ([mode, dir]) => {
+        if (mode === "graph" && dir) void loadGraph()
+      }),
+    )
+
     ctx.add(Style, css)
 
     ctx.add(Panel, {
@@ -1218,8 +1428,28 @@ export default Plugin.define({
             }
           >
             <Show when={tab() !== "files"} fallback={<FilesPane />}>
-              <div class="gs-scroll">
+              <div class="gs-scroll" ref={(element) => (graphScroll = element)}>
                 <Show when={tab() === "branches"}>
+                  <div class="gs-viewtoggle" role="tablist" aria-label={ctx.t("git.tab.branches")}>
+                    <button
+                      type="button"
+                      role="tab"
+                      aria-selected={view() === "list"}
+                      disabled={busy()}
+                      onClick={() => setView("list")}
+                    >
+                      {ctx.t("git.view.list")}
+                    </button>
+                    <button
+                      type="button"
+                      role="tab"
+                      aria-selected={view() === "graph"}
+                      disabled={busy()}
+                      onClick={() => setView("graph")}
+                    >
+                      {ctx.t("git.view.graph")}
+                    </button>
+                  </div>
                   <div class="gs-branchbar">
                     <ui.TextInput
                       class="gs-branchfilter"
@@ -1239,60 +1469,32 @@ export default Plugin.define({
                       />
                     </ui.Tooltip>
                   </div>
-                  <Show
-                    when={filteredBranches().length > 0}
-                    fallback={<div class="gs-empty">{ctx.t("git.branches.empty")}</div>}
-                  >
-                    <For each={filteredBranches()}>
-                      {(branch) => (
-                        <div class="gs-row">
-                          <ui.Icon name={branch.current ? "check" : "branch"} size="small" />
-                          <div class="gs-row-main">
-                            <div class="gs-name">{branch.name}</div>
-                            <div class="gs-sub">{branch.subject || branch.hash}</div>
-                          </div>
-                          <div class="gs-chips">
-                            <Show when={branch.ahead > 0}>
-                              <span class="gs-chip">{ctx.t("git.ahead", { count: branch.ahead })}</span>
-                            </Show>
-                            <Show when={branch.behind > 0}>
-                              <span class="gs-chip">{ctx.t("git.behind", { count: branch.behind })}</span>
-                            </Show>
-                          </div>
-                          <Show when={!branch.current}>
-                            <div class="gs-actions" onClick={(event) => event.stopPropagation()}>
-                              <ui.Tooltip value={ctx.t("git.branch.checkout")}>
-                                <ui.IconButton
-                                  icon="arrow-right"
-                                  label={ctx.t("git.branch.checkout")}
-                                  size="small"
-                                  busy={busy()}
-                                  onClick={() => void branchAct("checkout", branch.name)}
-                                />
-                              </ui.Tooltip>
-                              <ui.Tooltip value={ctx.t("git.branch.merge")}>
-                                <ui.IconButton
-                                  icon="branch-out"
-                                  label={ctx.t("git.branch.merge")}
-                                  size="small"
-                                  busy={busy()}
-                                  onClick={() => void branchAct("merge", branch.name)}
-                                />
-                              </ui.Tooltip>
-                              <ui.Tooltip value={ctx.t("git.branch.delete")}>
-                                <ui.IconButton
-                                  icon="close"
-                                  label={ctx.t("git.branch.delete")}
-                                  size="small"
-                                  busy={busy()}
-                                  onClick={() => void branchAct("delete", branch.name)}
-                                />
-                              </ui.Tooltip>
+                  <Show when={view() === "list"} fallback={<BranchGraph />}>
+                    <Show
+                      when={filteredBranches().length > 0}
+                      fallback={<div class="gs-empty">{ctx.t("git.branches.empty")}</div>}
+                    >
+                      <For each={filteredBranches()}>
+                        {(branch) => (
+                          <div class="gs-row">
+                            <ui.Icon name={branch.current ? "check" : "branch"} size="small" />
+                            <div class="gs-row-main">
+                              <div class="gs-name">{branch.name}</div>
+                              <div class="gs-sub">{branch.subject || branch.hash}</div>
                             </div>
-                          </Show>
-                        </div>
-                      )}
-                    </For>
+                            <div class="gs-chips">
+                              <Show when={branch.ahead > 0}>
+                                <span class="gs-chip">{ctx.t("git.ahead", { count: branch.ahead })}</span>
+                              </Show>
+                              <Show when={branch.behind > 0}>
+                                <span class="gs-chip">{ctx.t("git.behind", { count: branch.behind })}</span>
+                              </Show>
+                            </div>
+                            <BranchActions branch={branch} />
+                          </div>
+                        )}
+                      </For>
+                    </Show>
                   </Show>
                 </Show>
 
@@ -1301,11 +1503,19 @@ export default Plugin.define({
                     when={commits().length > 0}
                     fallback={<div class="gs-empty">{ctx.t("git.commits.empty")}</div>}
                   >
+                    <GraphCanvas
+                      rows={() => commitGraph().rows}
+                      commits={commits}
+                      lanes={() => commitGraph().lanes}
+                      target={() => graphScroll}
+                    />
                     <For each={commits()}>
                       {(commit) => (
                         <>
                           <div
-                            class="gs-row"
+                            class="gs-row gs-graphrow"
+                            data-graph-row="true"
+                            style={{ "padding-left": `${8 + laneWidth(commitGraph().lanes)}px` }}
                             role={commit.files.length > 0 ? "button" : undefined}
                             tabIndex={commit.files.length > 0 ? 0 : undefined}
                             aria-expanded={
@@ -1324,6 +1534,22 @@ export default Plugin.define({
                             <span class="gs-mono">{commit.short}</span>
                             <div class="gs-row-main">
                               <div class="gs-name">{commit.subject}</div>
+                              <Show when={commit.refs.length > 0}>
+                                <div class="gs-chips">
+                                  <For each={commit.refs.slice(0, 2)}>
+                                    {(ref) => (
+                                      <span class="gs-ref" title={ref}>
+                                        {ref}
+                                      </span>
+                                    )}
+                                  </For>
+                                  <Show when={commit.refs.length > 2}>
+                                    <span class="gs-ref" title={commit.refs.join(", ")}>
+                                      +{commit.refs.length - 2}
+                                    </span>
+                                  </Show>
+                                </div>
+                              </Show>
                               <div class="gs-detail">
                                 <span>{commit.author}</span>
                                 <span>·</span>

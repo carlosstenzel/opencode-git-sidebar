@@ -6,7 +6,7 @@ type Status = { repo: string; branch: string; dirty: boolean; changes: number; a
 type Pull = { number: number; title: string; url: string; branch: string; checks: "success" | "failure" | "none" }
 type Issue = { number: number; title: string; url: string; author: string; labels: string[]; comments: number; date: string }
 type Branch = { name: string; current: boolean; upstream: string; ahead: number; behind: number; hash: string; subject: string; date: string }
-type Commit = { hash: string; short: string; subject: string; author: string; date: string; files: string[] }
+type Commit = { hash: string; short: string; subject: string; author: string; date: string; parents: string[]; refs: string[]; files: string[] }
 type Change = { status: string; path: string; from?: string; additions?: number; deletions?: number; binary?: boolean }
 
 function makeDeps(): {

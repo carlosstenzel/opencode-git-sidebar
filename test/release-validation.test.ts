@@ -67,16 +67,15 @@ describe("workflows e scripts de release", () => {
     expect(verifyIndex).toBeGreaterThan(-1)
     expect(publishIndex).toBeGreaterThan(verifyIndex)
 
-    // Publish com provenance e acesso público.
+    // Publicação via OIDC trusted publishing: sem token, npm >= 11.5.1.
     expect(release).toContain("npm publish")
-    expect(release).toContain("--provenance")
     expect(release).toContain("--access public")
-
-    // O segredo só pode existir no passo de publish, nunca no env do job.
-    expect(release.match(/NODE_AUTH_TOKEN/g) ?? []).toHaveLength(1)
-    expect(release.indexOf("NODE_AUTH_TOKEN")).toBeGreaterThan(publishIndex)
+    expect(release).not.toContain("NODE_AUTH_TOKEN")
+    expect(release).not.toContain("secrets.NPM_TOKEN")
+    expect(release).toMatch(/node-version:\s*24/)
+    expect(release).toContain("package-manager-cache: false")
+    // Provenance é gerada automaticamente pelo OIDC; o token não pode existir.
     expect(release).not.toMatch(/^ {4}env:/m)
-    expect(release).toMatch(/NODE_AUTH_TOKEN:\s*\$\{\{\s*secrets\.NPM_TOKEN\s*\}\}/)
   })
 
   it("expõe o script verify:release em package.json", () => {

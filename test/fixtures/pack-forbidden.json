@@ -1,0 +1,18 @@
+[
+  {
+    "files": [
+      { "path": "dist/gui-experimental.cjs" },
+      { "path": "src/index.ts" },
+      { "path": "src/rpc.ts" },
+      { "path": "README.md" },
+      { "path": "README-pt-br.md" },
+      { "path": "LICENSE" },
+      { "path": "docs/images/git-sidebar-diff.svg" },
+      { "path": "docs/images/git-sidebar-files.svg" },
+      { "path": "docs/images/git-sidebar-overview.svg" },
+      { "path": "package.json" },
+      { "path": "test/git-parse.test.ts" },
+      { "path": "scripts/verify-package.mjs" }
+    ]
+  }
+]

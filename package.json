@@ -14,6 +14,7 @@
   "files": [
     "src",
     "dist",
+    "docs/images",
     "README.md",
     "README-pt-br.md",
     "LICENSE"
@@ -22,6 +23,9 @@
     "build": "vite build",
     "dev": "vite build --watch",
     "typecheck": "tsc --noEmit",
+    "test": "vitest run",
+    "verify:package": "node scripts/verify-package.mjs",
+    "verify:release": "node scripts/verify-release.mjs",
     "prepack": "npm run typecheck && npm run build"
   },
   "keywords": [
@@ -59,6 +63,7 @@
     "solid-js": "^1.9.0",
     "typescript": "^5.8.0",
     "vite": "^7.0.0",
-    "vite-plugin-solid": "^2.11.0"
+    "vite-plugin-solid": "^2.11.0",
+    "vitest": "^5.1.2"
   }
 }

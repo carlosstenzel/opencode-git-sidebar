@@ -55,16 +55,110 @@ export const css = `
 .gs-tabs {
   display: flex;
   gap: 4px;
+  min-width: 0;
+  flex-wrap: nowrap;
+  overflow-x: auto;
+  overflow-y: hidden;
+  scrollbar-width: thin;
+  scrollbar-color: color-mix(in srgb, currentColor 28%, transparent) transparent;
+}
+.gs-tabs::-webkit-scrollbar {
+  height: 4px;
+}
+.gs-tabs::-webkit-scrollbar-thumb {
+  border-radius: 999px;
+  background: color-mix(in srgb, currentColor 22%, transparent);
+}
+.gs-tabs::-webkit-scrollbar-track {
+  background: transparent;
 }
 .gs-tab {
-  flex: 1;
+  flex-shrink: 0;
+  white-space: nowrap;
 }
 .gs-toolbar {
   display: flex;
-  gap: 4px;
+  align-items: center;
+  gap: 3px 4px;
   flex-wrap: wrap;
 }
+.gs-branchbar {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  min-width: 0;
+}
+.gs-branchfilter {
+  flex: 1;
+  min-width: 0;
+}
+.gs-graph {
+  /* Lane hues picked to clear 3:1 against both a white and a near-black row
+     background; hosts can retune them with these custom properties. */
+  --gs-lane-0: #2563eb;
+  --gs-lane-1: #0d9488;
+  --gs-lane-2: #8b5cf6;
+  --gs-lane-3: #c2410c;
+  --gs-lane-4: #db2777;
+}
+/* One canvas for the whole list: absolutely positioned and inert, it can never
+   change a row's height (which would feed the ResizeObserver back into layout). */
+.gs-graph {
+  position: absolute;
+  top: 0;
+  left: 8px;
+  pointer-events: none;
+  z-index: 0;
+}
+.gs-graph svg {
+  display: block;
+  overflow: visible;
+}
+/* Rows reserve the graph column through their left padding and paint above it. */
+.gs-graphrow {
+  position: relative;
+  z-index: 1;
+}
+.gs-ref {
+  font-size: 11px;
+  padding: 0 4px;
+  border: 1px dashed color-mix(in srgb, currentColor 35%, transparent);
+  border-radius: 999px;
+  max-width: 90px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.gs-viewtoggle {
+  display: inline-flex;
+  border: 1px solid color-mix(in srgb, currentColor 22%, transparent);
+  border-radius: 999px;
+  overflow: hidden;
+}
+.gs-viewtoggle button {
+  appearance: none;
+  border: 0;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  font-size: 11px;
+  padding: 3px 9px;
+  cursor: pointer;
+}
+.gs-viewtoggle button[aria-selected="true"] {
+  background: color-mix(in srgb, currentColor 14%, transparent);
+}
+.gs-viewtoggle button:disabled {
+  cursor: default;
+  opacity: 0.5;
+}
+.gs-viewtoggle button:focus-visible {
+  outline: 1px solid currentColor;
+  outline-offset: -1px;
+}
 .gs-scroll {
+  /* Absolute GraphCanvas children (and row offsetTop) anchor here. */
+  position: relative;
   display: flex;
   flex: 1;
   min-height: 0;
@@ -84,6 +178,17 @@ export const css = `
 .gs-row:hover {
   border-color: color-mix(in srgb, currentColor 14%, transparent);
   background: color-mix(in srgb, currentColor 6%, transparent);
+}
+.gs-row-static,
+.gs-row-static:hover {
+  cursor: default;
+  border-color: transparent;
+  background: transparent;
+}
+.gs-row:focus-visible {
+  outline: 1px solid currentColor;
+  outline-offset: -1px;
+  border-color: color-mix(in srgb, currentColor 24%, transparent);
 }
 .gs-row-main {
   display: flex;
@@ -115,6 +220,23 @@ export const css = `
   align-items: center;
   gap: 2px;
   flex-shrink: 0;
+  opacity: 0.35;
+  transition: opacity 120ms ease;
+}
+.gs-row:hover .gs-actions,
+.gs-actions:focus-within,
+.gs-row:focus-within .gs-actions {
+  opacity: 1;
+}
+@media (hover: none) {
+  .gs-actions {
+    opacity: 1;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .gs-actions {
+    transition: none;
+  }
 }
 .gs-empty {
   padding: 18px 8px;
@@ -249,7 +371,7 @@ export const css = `
   background: color-mix(in srgb, currentColor 6%, transparent);
 }
 .gs-gtoggle:focus-visible {
-  outline: 1px solid color-mix(in srgb, currentColor 45%, transparent);
+  outline: 1px solid currentColor;
   outline-offset: 1px;
 }
 .gs-gchevron {

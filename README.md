@@ -89,13 +89,22 @@ npm run dev
 
 OpenCode reloads the GUI after the build. You can also use **Settings → Extensions → Plugins** to turn the GUI off without removing the plugin.
 
-## Publishing
+## CI and releases
+
+CI (`.github/workflows/ci.yml`) runs on every pull request and on every push to `main`: typecheck, tests, build and `scripts/verify-package.mjs`. A normal push never publishes anything.
+
+Publishing happens only when a tag is pushed and `.github/workflows/release.yml` runs. The tag must be exactly `v` plus the `version` in `package.json` (for example `v0.1.2`), and the tagged commit must already be on `main`:
 
 ```sh
-npm publish --access public
+npm version patch   # or minor / major
+git push --follow-tags
 ```
 
-`prepack` runs `typecheck` and `build` before packaging.
+Configure the repository secret `NPM_TOKEN` (an npm automation token) in GitHub. It is passed only to the `npm publish` step, which publishes with provenance (`npm publish --provenance --access public`) and then creates the GitHub Release.
+
+The release runs `node scripts/verify-release.mjs` before publishing. It fails closed if the tag does not match the `version`, if the tagged commit is not on `main`, or if the version already exists on npm — bump the version instead of reusing a tag. If npm publishes but the GitHub Release step fails, create the release manually with `gh release create` (or update an existing one with `gh release edit`); running the workflow again will not republish the existing version.
+
+`prepack` still runs `typecheck` and `build` before packaging.
 
 ## Notes
 

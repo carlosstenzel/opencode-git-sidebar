@@ -89,13 +89,22 @@ npm run dev
 
 O OpenCode recarrega a GUI após o build. Também é possível usar **Settings → Extensions → Plugins** para desligar a GUI sem remover o plugin.
 
-## Publicação
+## CI e release
+
+O CI (`.github/workflows/ci.yml`) roda em todo pull request e em todo push para `main`: typecheck, testes, build e `scripts/verify-package.mjs`. Um push normal nunca publica nada.
+
+A publicação acontece apenas quando uma tag é enviada e o `.github/workflows/release.yml` roda. A tag precisa ser exatamente `v` mais a `version` do `package.json` (por exemplo `v0.1.2`), e o commit marcado precisa já estar na `main`:
 
 ```sh
-npm publish --access public
+npm version patch   # ou minor / major
+git push --follow-tags
 ```
 
-O `prepack` roda `typecheck` e `build` antes de empacotar.
+Configure o secret `NPM_TOKEN` (um token de automação do npm) no GitHub. Ele é passado apenas para o passo de `npm publish`, que publica com provenance (`npm publish --provenance --access public`) e depois cria o GitHub Release.
+
+O release executa `node scripts/verify-release.mjs` antes de publicar. Ele falha de forma segura se a tag não corresponder à `version`, se o commit marcado não estiver na `main` ou se a versão já existir no npm — aumente a versão em vez de reutilizar uma tag. Se o npm publicar mas o passo do GitHub Release falhar, crie o release manualmente com `gh release create` (ou atualize um existente com `gh release edit`); rodar o workflow de novo não republica a versão existente.
+
+O `prepack` continua rodando `typecheck` e `build` antes de empacotar.
 
 ## Notas
 

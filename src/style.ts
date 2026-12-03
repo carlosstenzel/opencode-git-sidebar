@@ -55,14 +55,42 @@ export const css = `
 .gs-tabs {
   display: flex;
   gap: 4px;
+  min-width: 0;
+  flex-wrap: nowrap;
+  overflow-x: auto;
+  overflow-y: hidden;
+  scrollbar-width: thin;
+  scrollbar-color: color-mix(in srgb, currentColor 28%, transparent) transparent;
+}
+.gs-tabs::-webkit-scrollbar {
+  height: 4px;
+}
+.gs-tabs::-webkit-scrollbar-thumb {
+  border-radius: 999px;
+  background: color-mix(in srgb, currentColor 22%, transparent);
+}
+.gs-tabs::-webkit-scrollbar-track {
+  background: transparent;
 }
 .gs-tab {
-  flex: 1;
+  flex-shrink: 0;
+  white-space: nowrap;
 }
 .gs-toolbar {
   display: flex;
-  gap: 4px;
+  align-items: center;
+  gap: 3px 4px;
   flex-wrap: wrap;
+}
+.gs-branchbar {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  min-width: 0;
+}
+.gs-branchfilter {
+  flex: 1;
+  min-width: 0;
 }
 .gs-scroll {
   display: flex;
@@ -84,6 +112,11 @@ export const css = `
 .gs-row:hover {
   border-color: color-mix(in srgb, currentColor 14%, transparent);
   background: color-mix(in srgb, currentColor 6%, transparent);
+}
+.gs-row:focus-visible {
+  outline: 1px solid currentColor;
+  outline-offset: -1px;
+  border-color: color-mix(in srgb, currentColor 24%, transparent);
 }
 .gs-row-main {
   display: flex;
@@ -115,6 +148,23 @@ export const css = `
   align-items: center;
   gap: 2px;
   flex-shrink: 0;
+  opacity: 0.35;
+  transition: opacity 120ms ease;
+}
+.gs-row:hover .gs-actions,
+.gs-actions:focus-within,
+.gs-row:focus-within .gs-actions {
+  opacity: 1;
+}
+@media (hover: none) {
+  .gs-actions {
+    opacity: 1;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .gs-actions {
+    transition: none;
+  }
 }
 .gs-empty {
   padding: 18px 8px;
@@ -249,7 +299,7 @@ export const css = `
   background: color-mix(in srgb, currentColor 6%, transparent);
 }
 .gs-gtoggle:focus-visible {
-  outline: 1px solid color-mix(in srgb, currentColor 45%, transparent);
+  outline: 1px solid currentColor;
   outline-offset: 1px;
 }
 .gs-gchevron {

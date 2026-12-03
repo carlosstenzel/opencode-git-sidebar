@@ -80,6 +80,15 @@ type DiffState = { text: string; parsed: ParsedDiff; truncated: boolean; error?:
 // Rows the diff viewer renders at once; a longer diff shows the rest on demand.
 const DIFF_PAGE = 2000
 
+// A div acting as a button: Enter or Space activates it, and Space must not scroll the pane.
+function keyActivate(run: () => void) {
+  return (event: KeyboardEvent) => {
+    if (event.key !== "Enter" && event.key !== " ") return
+    event.preventDefault()
+    run()
+  }
+}
+
 function sumStats(items: FileItem[]): Stats | undefined {
   let additions = 0
   let deletions = 0
@@ -1198,15 +1207,6 @@ export default Plugin.define({
             <ui.Button size="small" busy={busy()} onClick={() => void act("pr")}>
               {ctx.t("git.pr")}
             </ui.Button>
-            <ui.Tooltip value={ctx.t("git.branch.create")}>
-              <ui.IconButton
-                icon="branch-out"
-                label={ctx.t("git.branch.create")}
-                size="small"
-                busy={busy()}
-                onClick={() => void branchAct("create")}
-              />
-            </ui.Tooltip>
           </div>
 
           <Show
@@ -1220,13 +1220,25 @@ export default Plugin.define({
             <Show when={tab() !== "files"} fallback={<FilesPane />}>
               <div class="gs-scroll">
                 <Show when={tab() === "branches"}>
-                  <ui.TextInput
-                    label={ctx.t("git.filter")}
-                    placeholder={ctx.t("git.filter.placeholder")}
-                    type="search"
-                    value={filter()}
-                    onInput={setFilter}
-                  />
+                  <div class="gs-branchbar">
+                    <ui.TextInput
+                      class="gs-branchfilter"
+                      label={ctx.t("git.filter")}
+                      placeholder={ctx.t("git.filter.placeholder")}
+                      type="search"
+                      value={filter()}
+                      onInput={setFilter}
+                    />
+                    <ui.Tooltip value={ctx.t("git.branch.create")}>
+                      <ui.IconButton
+                        icon="branch-out"
+                        label={ctx.t("git.branch.create")}
+                        size="small"
+                        busy={busy()}
+                        onClick={() => void branchAct("create")}
+                      />
+                    </ui.Tooltip>
+                  </div>
                   <Show
                     when={filteredBranches().length > 0}
                     fallback={<div class="gs-empty">{ctx.t("git.branches.empty")}</div>}
@@ -1294,7 +1306,20 @@ export default Plugin.define({
                         <>
                           <div
                             class="gs-row"
+                            role={commit.files.length > 0 ? "button" : undefined}
+                            tabIndex={commit.files.length > 0 ? 0 : undefined}
+                            aria-expanded={
+                              commit.files.length > 0 ? expanded() === commit.hash : undefined
+                            }
+                            aria-controls={
+                              commit.files.length > 0 && expanded() === commit.hash
+                                ? `gs-files-${commit.hash}`
+                                : undefined
+                            }
                             onClick={() => setExpanded(expanded() === commit.hash ? undefined : commit.hash)}
+                            onKeyDown={keyActivate(() =>
+                              setExpanded(expanded() === commit.hash ? undefined : commit.hash),
+                            )}
                           >
                             <span class="gs-mono">{commit.short}</span>
                             <div class="gs-row-main">
@@ -1310,7 +1335,7 @@ export default Plugin.define({
                             </span>
                           </div>
                           <Show when={expanded() === commit.hash && commit.files.length > 0}>
-                            <div class="gs-files">
+                            <div class="gs-files" id={`gs-files-${commit.hash}`}>
                               <For each={commit.files}>{(file) => <div class="gs-file">{file}</div>}</For>
                             </div>
                           </Show>
@@ -1327,7 +1352,13 @@ export default Plugin.define({
                   >
                     <For each={pulls()}>
                       {(pull) => (
-                        <div class="gs-row" onClick={() => void ctx.system.openExternal(pull.url)}>
+                        <div
+                          class="gs-row"
+                          role="button"
+                          tabIndex={0}
+                          onClick={() => void ctx.system.openExternal(pull.url)}
+                          onKeyDown={keyActivate(() => void ctx.system.openExternal(pull.url))}
+                        >
                           <ui.Icon
                             name={
                               pull.checks === "success"
@@ -1356,7 +1387,13 @@ export default Plugin.define({
                   >
                     <For each={issues()}>
                       {(issue) => (
-                        <div class="gs-row" onClick={() => void ctx.system.openExternal(issue.url)}>
+                        <div
+                          class="gs-row"
+                          role="button"
+                          tabIndex={0}
+                          onClick={() => void ctx.system.openExternal(issue.url)}
+                          onKeyDown={keyActivate(() => void ctx.system.openExternal(issue.url))}
+                        >
                           <ui.Icon name="bullet-list" size="small" />
                           <div class="gs-row-main">
                             <div class="gs-name">#{issue.number} {issue.title}</div>

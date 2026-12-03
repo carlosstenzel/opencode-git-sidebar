@@ -11,11 +11,12 @@ A GUI plugin for **OpenCode Desktop (Electron)** that adds a **Git/PR** panel to
 ## Features
 
 - Side panel with a GitLens-style header: repository, branch badge, changes/ahead/behind/upstream chips, and a refresh button.
-- Tabs **Branches / Commits / PRs / Files**:
+- Tabs **Branches / Commits / PRs / Issues / Files**:
   - Branches: filter, current branch, ahead/behind, latest commit, checkout, create, merge and delete (checkout with a dirty tree and destructive actions ask for confirmation).
   - Commits: short hash, subject, author, relative time and changed files (expand a row to see the list).
   - PRs: open pull requests with check-status icons and browser opening.
-  - Files: changes grouped by type (Conflicts, Modified, Added, Removed, Untracked) with counters, colored status badges, prominent filename + muted directory, and `+/-` stats per file, group and total. Select individual files, a whole group, `Select all` / `Clear`, plus a sticky bar with the selected count and **Commit selected** (runs `git add` only for the checked files).
+  - Issues: open issues with number, title, author, labels, comment count and browser opening.
+  - Files: changes grouped by type (Conflicts, Modified, Added, Removed, Untracked) with counters, colored status badges, prominent filename + muted directory, and `+/-` stats per file, group and total. Select individual files, a whole group, `Select all` / `Clear`, plus a sticky bar with the selected count and **Commit selected** (commits only the checked paths with `git commit --only`, leaving anything else already staged untouched).
   - Diff: click a file (or the eye icon) to open the viewer with numbered lines, `+`/`-` gutters, inline highlight of the changed fragment, optional line wrapping, copy diff, `Include in commit`, and previous/next navigation (`K`/`J`) across selected files — or across all files when the open file is not part of a multi-selection.
 - Action bar: refresh, push, pull, commit-all (with message and confirmation) and new PR.
 - Entry in the side region's `+` menu and a button in the panel tab strip.
@@ -77,6 +78,7 @@ The GUI part is the `./gui-experimental` export; the `dist/gui-experimental.cjs`
 npm install
 npm run build
 npm run typecheck
+npm test
 ```
 
 Watch rebuild:
@@ -100,6 +102,7 @@ npm publish --access public
 - The OpenCode Desktop GUI API is experimental (`gui-experimental`).
 - No push, pull, commit, merge, delete or PR action runs automatically; everything is explicit and destructive actions ask for confirmation.
 - `commit all` stages every change (`git add -A`) before committing.
+- `commit selected` commits only the checked paths (and detected renames) with `git commit --only`; other staged changes are preserved and it is not `git commit -a`.
 - Deleting a branch uses `git branch -d` (safe delete; unmerged branches are refused by git).
 - The plugin does not touch the browser configuration.
 

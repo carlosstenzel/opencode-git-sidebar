@@ -11,11 +11,12 @@ Plugin de GUI para o **OpenCode Desktop (Electron)** que adiciona um painel **Gi
 ## O que faz
 
 - Painel lateral com cabeçalho estilo GitLens: repositório, badge da branch, chips de alterações/ahead/behind/upstream e botão de refresh.
-- Abas **Branches / Commits / PRs / Arquivos**:
+- Abas **Branches / Commits / PRs / Issues / Arquivos**:
   - Branches: filtro, branch atual, ahead/behind, último commit, checkout, criar, mesclar e excluir (checkout com árvore suja e ações destrutivas pedem confirmação).
   - Commits: hash curto, assunto, autor, tempo relativo e arquivos alterados (expanda a linha para ver a lista).
   - PRs: lista aberta com ícone de status de checks e abertura no navegador.
-  - Arquivos: alterações agrupadas por tipo (Conflitos, Modificados, Adicionados, Removidos, Não rastreados) com contadores, badge de status colorido, nome em destaque + diretório atenuado e estatística `+/-` por arquivo, grupo e total. Seleção por arquivo, por grupo, `Selecionar todos` / `Limpar`, e barra fixa com o contador de selecionados e **Commit selecionados** (faz `git add` só dos arquivos marcados).
+  - Issues: issues abertas com número, título, autor, labels, contador de comentários e abertura no navegador.
+  - Arquivos: alterações agrupadas por tipo (Conflitos, Modificados, Adicionados, Removidos, Não rastreados) com contadores, badge de status colorido, nome em destaque + diretório atenuado e estatística `+/-` por arquivo, grupo e total. Seleção por arquivo, por grupo, `Selecionar todos` / `Limpar`, e barra fixa com o contador de selecionados e **Commit selecionados** (faz o commit somente dos paths marcados com `git commit --only`, preservando o que já estava staged em outros arquivos).
   - Diff: clique no arquivo (ou no ícone de olho) para abrir o visualizador com linhas numeradas, gutter `+`/`-`, destaque do trecho alterado dentro da linha, quebra de linha opcional, copiar diff, `Incluir no commit` e navegação anterior/próximo (`K`/`J`) entre os arquivos selecionados — ou entre todos, quando o arquivo aberto não faz parte de uma seleção múltipla.
 - Barra de ações: refresh, push, pull, commit-all (com confirmação e mensagem) e novo PR.
 - Entrada no menu `+` da região lateral e botão na barra de abas do painel.
@@ -77,6 +78,7 @@ A parte GUI é o export `./gui-experimental`; o bundle `dist/gui-experimental.cj
 npm install
 npm run build
 npm run typecheck
+npm test
 ```
 
 Rebuild automático:
@@ -100,6 +102,7 @@ O `prepack` roda `typecheck` e `build` antes de empacotar.
 - A API de GUI do OpenCode Desktop é experimental (`gui-experimental`).
 - Nenhuma ação de push, pull, commit, merge, delete ou PR é executada automaticamente; tudo é explícito e as ações destrutivas pedem confirmação.
 - `commit all` adiciona todas as alterações (`git add -A`) antes de commitar.
+- `commit selected` faz o commit somente dos paths marcados (e renames detectados) com `git commit --only`; o que já estava staged em outros arquivos é preservado — não é `git commit -a`.
 - Excluir branch usa `git branch -d` (exclusão segura; branches não mescladas são recusadas pelo git).
 - O plugin não mexe na configuração do navegador.
 

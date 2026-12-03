@@ -14,6 +14,7 @@
   "files": [
     "src",
     "dist",
+    "docs/images",
     "README.md",
     "README-pt-br.md",
     "LICENSE"
@@ -23,6 +24,7 @@
     "dev": "vite build --watch",
     "typecheck": "tsc --noEmit",
     "test": "vitest run",
+    "verify:package": "node scripts/verify-package.mjs",
     "prepack": "npm run typecheck && npm run build"
   },
   "keywords": [

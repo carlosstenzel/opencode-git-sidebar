@@ -382,6 +382,126 @@ describe("readCommits", () => {
     }
   })
 
+  it("lê os pais do merge e as refs da branch", async () => {
+    const repo = await createRepo()
+    try {
+      await repo.write("a.txt", "a\n")
+      await repo.git("add", "-A")
+      await repo.git("commit", "-m", "initial")
+      const branch = await repo.git("symbolic-ref", "--short", "HEAD")
+
+      await repo.git("checkout", "-b", "feature")
+      await repo.write("b.txt", "b\n")
+      await repo.git("add", "-A")
+      await repo.git("commit", "-m", "feature commit")
+      await repo.git("checkout", branch)
+      await repo.write("c.txt", "c\n")
+      await repo.git("add", "-A")
+      await repo.git("commit", "-m", "main commit")
+      await repo.git("merge", "--no-ff", "feature", "-m", "merge feature")
+
+      const commits = await readCommits(repo.directory)
+      const merge = commits.find((commit) => commit.subject === "merge feature")
+      expect(merge?.parents.length).toBe(2)
+      expect(merge?.refs).toContain(`HEAD -> ${branch}`)
+      const feature = commits.find((commit) => commit.subject === "feature commit")
+      expect(feature?.refs).toContain("feature")
+    } finally {
+      await repo.cleanup()
+    }
+  })
+
+  it("com all inclui commit de outra branch e respeita o limite", async () => {
+    const repo = await createRepo()
+    try {
+      const commitAt = async (message: string, date: string) => {
+        await repo.git("add", "-A")
+        await exec("git", ["commit", "-m", message], {
+          cwd: repo.directory,
+          env: { ...testGitEnv, GIT_COMMITTER_DATE: date, GIT_AUTHOR_DATE: date },
+          encoding: "utf8",
+        })
+      }
+      await repo.write("base.txt", "base\n")
+      await commitAt("base", "2026-01-01T10:00:00+00:00")
+      const branch = await repo.git("symbolic-ref", "--short", "HEAD")
+      for (let i = 1; i <= 5; i++) {
+        await repo.write(`main-${i}.txt`, `${i}\n`)
+        await commitAt(`main ${i}`, `2026-01-0${i + 1}T10:00:00+00:00`)
+      }
+
+      await repo.git("checkout", "-b", "other")
+      await repo.write("other.txt", "other\n")
+      await commitAt("other only", "2026-01-07T10:00:00+00:00")
+      await repo.git("checkout", branch)
+
+      const defaultCommits = await readCommits(repo.directory, 5)
+      expect(defaultCommits.map((commit) => commit.subject)).not.toContain("other only")
+
+      const allCommits = await readCommits(repo.directory, 5, undefined, true)
+      expect(allCommits.length).toBe(5)
+      expect(allCommits.map((commit) => commit.subject)).toContain("other only")
+      // O commit exclusivo da outra branch precisa vir com os arquivos da mesma flag: sem `all`
+      // na chamada `--name-only`, ele apareceria com `files: []`.
+      expect(allCommits.find((commit) => commit.subject === "other only")?.files).toContain("other.txt")
+    } finally {
+      await repo.cleanup()
+    }
+  })
+
+  it("com all ignora stash e inclui commits de tag e de branch remota", async () => {
+    const repo = await createRepo()
+    try {
+      await repo.write("a.txt", "a\n")
+      await repo.git("add", "-A")
+      await repo.git("commit", "-m", "base")
+
+      await repo.write("tagged.txt", "tagged\n")
+      await repo.git("add", "-A")
+      await repo.git("commit", "-m", "tagged only")
+      await repo.git("tag", "v1.0")
+      await repo.git("reset", "--hard", "HEAD~1")
+
+      await repo.write("remote.txt", "remote\n")
+      await repo.git("add", "-A")
+      await repo.git("commit", "-m", "remote only")
+      const remoteHash = await repo.git("rev-parse", "HEAD")
+      await repo.git("update-ref", "refs/remotes/origin/remote-only", remoteHash)
+      await repo.git("reset", "--hard", "HEAD~1")
+
+      await repo.write("a.txt", "dirty\n")
+      await repo.git("stash")
+      expect(await repo.git("stash", "list")).not.toBe("")
+
+      const commits = await readCommits(repo.directory, 50, undefined, true)
+      const subjects = commits.map((commit) => commit.subject)
+      expect(
+        subjects.some((subject) => subject.startsWith("WIP on") || subject.startsWith("index on")),
+      ).toBe(false)
+      expect(subjects).toContain("tagged only")
+      expect(subjects).toContain("remote only")
+    } finally {
+      await repo.cleanup()
+    }
+  })
+
+  it("usa decoração curta mesmo com log.decorate=full configurado", async () => {
+    const repo = await createRepo()
+    try {
+      await repo.write("a.txt", "a\n")
+      await repo.git("add", "-A")
+      await repo.git("commit", "-m", "initial")
+      const branch = await repo.git("symbolic-ref", "--short", "HEAD")
+      await repo.git("config", "log.decorate", "full")
+
+      const commits = await readCommits(repo.directory)
+      expect(commits[0]?.refs).toContain(`HEAD -> ${branch}`)
+      expect(commits[0]?.refs.some((ref) => ref.includes("refs/heads/"))).toBe(false)
+    } finally {
+      await repo.cleanup()
+    }
+  })
+
   it("preserva a semântica atual para root e merge sem --root/-m", async () => {
     const repo = await createRepo()
     try {
@@ -395,6 +515,31 @@ describe("readCommits", () => {
       expect(root?.files).toEqual(["a.txt"])
       const empty = commits.find((c) => c.subject === "empty commit")
       expect(empty?.files).toEqual([])
+    } finally {
+      await repo.cleanup()
+    }
+  })
+
+  it("ordena pais depois dos filhos mesmo com datas invertidas entre branches", async () => {
+    const repo = await createRepo()
+    const commitAt = async (message: string, date: string) => {
+      const env = { ...testGitEnv, GIT_AUTHOR_DATE: date, GIT_COMMITTER_DATE: date }
+      await exec("git", ["commit", "--allow-empty", "-m", message], {
+        cwd: repo.directory,
+        env,
+      })
+    }
+    try {
+      // Two tips: the parent is dated later than its child, so the default
+      // commit-date walk lists the parent first and the lane layout loses the edge.
+      await commitAt("parent", "2020-06-01T00:00:00Z")
+      await repo.git("checkout", "-q", "-b", "feat")
+      await commitAt("child", "2019-01-01T00:00:00Z")
+      await repo.git("checkout", "-q", "master")
+
+      const commits = await readCommits(repo.directory, 20, undefined, true)
+      expect(commits.map((c) => c.subject)).toEqual(["child", "parent"])
+      expect(commits[0]?.parents).toEqual([commits[1]?.hash])
     } finally {
       await repo.cleanup()
     }

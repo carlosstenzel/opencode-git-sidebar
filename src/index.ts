@@ -17,6 +17,7 @@ import { Git } from "./rpc.js"
 
 type DirectoryInput = { directory: string }
 type LimitInput = { directory: string; limit?: number }
+type CommitsInput = LimitInput & { all?: boolean }
 type PrInput = { directory: string; title?: string }
 type BranchActionInput = { directory: string; action: "checkout" | "create" | "delete" | "merge"; name: string }
 type CommitInput = { directory: string; message: string }
@@ -138,8 +139,8 @@ export default Plugin.define({
       },
 
       commits: async (input, context) => {
-        const { directory, limit } = input as LimitInput
-        return readCommits(directory, limit, context.signal)
+        const { directory, limit, all } = input as CommitsInput
+        return readCommits(directory, limit, context.signal, all)
       },
 
       changes: async (input, context) => {

@@ -183,11 +183,29 @@ export async function readBranches(directory: string, limit?: number, signal?: A
   return result
 }
 
-export async function readCommits(directory: string, limit?: number, signal?: AbortSignal): Promise<Commit[]> {
+export async function readCommits(
+  directory: string,
+  limit?: number,
+  signal?: AbortSignal,
+  all = false,
+): Promise<Commit[]> {
   const maxCount = `--max-count=${limit || 20}`
+  // Topologia de branches: `--all` também arrastaria `refs/stash` e `refs/notes`.
+  const allArgs = all ? ["--branches", "--remotes", "--tags"] : []
   const raw = await runOptional(
     "git",
-    ["log", maxCount, "--date=iso-strict", "--pretty=format:%H%x1f%h%x1f%s%x1f%an%x1f%ad"],
+    [
+      "log",
+      ...allArgs,
+      maxCount,
+      // Parents must never be listed before their children, whatever the
+      // committer dates say; the lane layout relies on that order.
+      "--topo-order",
+      "--date=iso-strict",
+      // `--decorate=short` vence `log.decorate` do usuário (não neutraliza `log.excludeDecoration`).
+      "--decorate=short",
+      "--pretty=format:%H%x1f%h%x1f%s%x1f%an%x1f%ad%x1f%P%x1f%D",
+    ],
     directory,
     { signal },
   )
@@ -195,7 +213,7 @@ export async function readCommits(directory: string, limit?: number, signal?: Ab
   if (!commits.length) return []
   const filesRaw = await runOptional(
     "git",
-    ["log", maxCount, "--name-only", "-z", "--pretty=format:%H%x00"],
+    ["log", ...allArgs, maxCount, "--topo-order", "--name-only", "-z", "--pretty=format:%H%x00"],
     directory,
     { signal },
   )

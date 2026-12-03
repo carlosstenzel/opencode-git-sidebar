@@ -1,6 +1,14 @@
 export type Stat = { additions: number; deletions: number; binary: boolean }
 export type Change = { status: string; path: string; from?: string } & Partial<Stat>
-export type CommitRecord = { hash: string; short: string; subject: string; author: string; date: string }
+export type CommitRecord = {
+  hash: string
+  short: string
+  subject: string
+  author: string
+  date: string
+  parents: string[]
+  refs: string[]
+}
 
 // Parses `git status --porcelain -z`: `XY path\0`, with the original path as an extra field after a rename or copy.
 export function parseStatus(raw: string): Change[] {
@@ -62,6 +70,9 @@ export function splitRecord(line: string): CommitRecord {
     subject: parts[2] ?? "",
     author: parts[3] ?? "",
     date: parts[4] ?? "",
+    // `%P`: parent hashes separated by a space; `%D`: decorations separated by ", ".
+    parents: (parts[5] ?? "").split(" ").filter(Boolean),
+    refs: (parts[6] ?? "").split(", ").filter(Boolean),
   }
 }
 

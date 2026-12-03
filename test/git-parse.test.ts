@@ -79,4 +79,54 @@ describe("parseCommitLog", () => {
     ].join("\n")
     expect(parseCommitLog(raw).map((commit) => commit.hash)).toEqual(["h1", "h2"])
   })
+
+  it("lê os pais e as decorações preservando os campos antigos", () => {
+    const first = "a".repeat(40)
+    const second = "b".repeat(40)
+    const hash = "c".repeat(40)
+    const raw = [
+      hash,
+      "c123456",
+      "merge feature",
+      "Alice",
+      "2026-12-02T10:00:00-03:00",
+      `${first} ${second}`,
+      "HEAD -> main, tag: v1.2.3, origin/main",
+    ].join("\x1f")
+    expect(parseCommitLog(raw)).toEqual([
+      {
+        hash,
+        short: "c123456",
+        subject: "merge feature",
+        author: "Alice",
+        date: "2026-12-02T10:00:00-03:00",
+        parents: [first, second],
+        refs: ["HEAD -> main", "tag: v1.2.3", "origin/main"],
+      },
+    ])
+  })
+
+  it("devolve pais e refs vazios quando %P e %D vêm vazios", () => {
+    const hash = "d".repeat(40)
+    const raw = [
+      hash,
+      "d123456",
+      "root commit",
+      "Bob",
+      "2026-12-01T10:00:00-03:00",
+      "",
+      "",
+    ].join("\x1f")
+    expect(parseCommitLog(raw)).toEqual([
+      {
+        hash,
+        short: "d123456",
+        subject: "root commit",
+        author: "Bob",
+        date: "2026-12-01T10:00:00-03:00",
+        parents: [],
+        refs: [],
+      },
+    ])
+  })
 })

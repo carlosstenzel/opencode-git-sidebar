@@ -49,8 +49,10 @@ const commitOutput = {
     author: { type: "string" },
     date: { type: "string" },
     files: { type: "array", items: { type: "string" } },
+    parents: { type: "array", items: { type: "string" } },
+    refs: { type: "array", items: { type: "string" } },
   },
-  required: ["hash", "short", "subject", "author", "date", "files"],
+  required: ["hash", "short", "subject", "author", "date", "files", "parents", "refs"],
   additionalProperties: false,
 } as const
 
@@ -183,6 +185,7 @@ export const Git = Rpc.define({
         properties: {
           directory: { type: "string" },
           limit: { type: "number" },
+          all: { type: "boolean" },
         },
         required: ["directory"],
         additionalProperties: false,

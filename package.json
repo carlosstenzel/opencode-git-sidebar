@@ -1,6 +1,6 @@
 {
   "name": "@carlosstenzel/opencode-git-sidebar",
-  "version": "0.1.2",
+  "version": "0.1.3",
   "description": "Git and PR sidebar for OpenCode Desktop: branches, commits, grouped files with inline diff, selective commits, pull requests and issues.",
   "license": "MIT",
   "author": "Carlos Stenzel",

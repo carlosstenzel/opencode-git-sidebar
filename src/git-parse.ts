@@ -43,8 +43,8 @@ export function parseNumstat(raw: string): Map<string, Stat> {
   return stats
 }
 
-// Parses the upstream tracking marker of `git status --branch --porcelain=v2` (`branch.ab`) or
-// the `[ahead N, behind M]` decoration: missing/`gone` counts as zero.
+// Parses the `%(upstream:track)` marker of `git for-each-ref` under `LC_ALL=C`, i.e. the
+// `[ahead N, behind M]` decoration: missing/`gone` counts as zero.
 export function parseTrack(raw: string): { ahead: number; behind: number } {
   const ahead = /ahead (\d+)/.exec(raw)
   const behind = /behind (\d+)/.exec(raw)

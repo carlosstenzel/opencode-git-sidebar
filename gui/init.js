@@ -796,7 +796,7 @@ module.exports = plugin.defineWindow((ctx) => {
         gap: 6,
         pad: 10,
         fill: "surface-1",
-        border: true,
+        border: "border-weak",
         radius: 8,
       },
       [
@@ -859,7 +859,6 @@ module.exports = plugin.defineWindow((ctx) => {
           label: I18n.T("git.refresh"),
           help: I18n.T("git.refresh"),
           disabled: busy,
-          loading: busy,
           onPress: view.Handler(() => reload(entry)),
         }),
         ui.button({
@@ -917,7 +916,7 @@ module.exports = plugin.defineWindow((ctx) => {
           task.spawn(() => branchAct(entry, action, name))
         }),
       })
-    return ui.row({ key: `actions-${name}`, gap: 2, align: "center", shrink: 0 }, [
+    return ui.row({ key: `actions-${name}`, gap: 2, align: "center", shrink: false }, [
       button("checkout", "arrow-right", "git.branch.checkout", "checkout"),
       button("merge", "branch-out", "git.branch.merge", "merge"),
       button("delete", "close", "git.branch.delete", "delete"),
@@ -1460,7 +1459,7 @@ module.exports = plugin.defineWindow((ctx) => {
         w: "full",
         gap: 2,
         fill: "surface-1",
-        border: true,
+        border: "border-weak",
         radius: 8,
         pad: 4,
       },
@@ -1546,7 +1545,7 @@ module.exports = plugin.defineWindow((ctx) => {
         pad: 8,
         radius: 8,
         fill: "surface-2",
-        border: true,
+        border: "border-weak",
       },
       [
         ui.box({ key: "progress", w: "full", h: 3, radius: 2, fill: "surface-3" }, [
@@ -2170,7 +2169,7 @@ module.exports = plugin.defineWindow((ctx) => {
             pad: 8,
             radius: 8,
             fill: "surface-1",
-            border: true,
+            border: "border-weak",
           },
           body,
         ),

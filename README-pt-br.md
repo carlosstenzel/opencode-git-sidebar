@@ -4,7 +4,7 @@
 
 [npm](https://www.npmjs.com/package/@carlosstenzel/opencode-git-sidebar)
 
-Plugin de GUI para o **OpenCode Desktop (Electron)** que adiciona um painel **Git/PR** na região lateral — a mesma região do painel do navegador.
+Plugin de GUI para o **OpenCode Desktop em Rust** (API de plugins GUI do desktop, contrato 1.21) que adiciona um painel **Git/PR** na região lateral — a mesma região do painel do navegador.
 
 > Não confundir com o OpenCode Rune: o Rune usa plugins Luau e não carrega a API `gui-experimental` deste pacote.
 
@@ -23,7 +23,7 @@ Plugin de GUI para o **OpenCode Desktop (Electron)** que adiciona um painel **Gi
 - Linha com a branch no menu do projeto.
 - Pílula acima do composer com PRs abertos do diretório da sessão.
 - Comandos na paleta: `Git: open panel`, `Git: push branch`, `Git: pull`, `Git: create pull request`, `Git: commit all changes`, `Git: commit selected files`.
-- RPC no servidor do plugin usando `git` e `gh`.
+- Executa `git` e `gh` pelo serviço `Process` do desktop com a capability `process`.
 
 ## Prévia
 
@@ -37,7 +37,7 @@ Imagens ilustrativas com dados fictícios (nenhum projeto, branch ou autor real)
 
 ## Requisitos
 
-- OpenCode Desktop baseado em Electron com suporte a `@opencode/plugin/gui`.
+- OpenCode Desktop com a API de plugins GUI em Rust (`@opencode/plugin` 2.6+, contrato 1.21).
 - `git` no PATH.
 - `gh` (GitHub CLI) no PATH e autenticado com `gh auth login` para listar/criar PRs.
 
@@ -70,28 +70,21 @@ Ou adicione manualmente em `~/.config/opencode/opencode.json`:
 }
 ```
 
-A parte GUI é o export `./gui-experimental`; o bundle `dist/gui-experimental.cjs` é gerado no `prepack`.
+A parte GUI é o export `./gui-experimental` (`gui/plugin.toml`), carregado diretamente como CommonJS a partir de `gui/init.js`; não há etapa de bundle.
 
 ## Desenvolvimento
 
 ```sh
 npm install
-npm run build
 npm run typecheck
 npm test
 ```
 
-Rebuild automático:
-
-```sh
-npm run dev
-```
-
-O OpenCode recarrega a GUI após o build. Também é possível usar **Settings → Extensions → Plugins** para desligar a GUI sem remover o plugin.
+O OpenCode recarrega a GUI após as alterações. Também é possível usar **Settings → Extensions → Plugins** para desligar a GUI sem remover o plugin.
 
 ## CI e release
 
-O CI (`.github/workflows/ci.yml`) roda em todo pull request e em todo push para `main`: typecheck, testes, build e `scripts/verify-package.mjs`. Um push normal nunca publica nada.
+O CI (`.github/workflows/ci.yml`) roda em todo pull request e em todo push para `main`: `npm ci`, typecheck, testes e `npm pack --dry-run`. Um push normal nunca publica nada.
 
 A publicação acontece apenas quando uma tag é enviada e o `.github/workflows/release.yml` roda. A tag precisa ser exatamente `v` mais a `version` do `package.json` (por exemplo `v0.1.2`), e o commit marcado precisa já estar na `main`:
 
@@ -100,15 +93,13 @@ npm version patch   # ou minor / major
 git push --follow-tags
 ```
 
-Configure o secret `NPM_TOKEN` (um token de automação do npm) no GitHub. Ele é passado apenas para o passo de `npm publish`, que publica com provenance (`npm publish --provenance --access public`) e depois cria o GitHub Release.
+A publicação usa trusted publishing do npm (OIDC): o workflow pede `id-token: write` e não configura secret de token npm. Executa `node scripts/verify-release-version.mjs` antes de publicar, depois `npm publish --access public`, e cria o GitHub Release em um job separado.
 
-O release executa `node scripts/verify-release.mjs` antes de publicar. Ele falha de forma segura se a tag não corresponder à `version`, se o commit marcado não estiver na `main` ou se a versão já existir no npm — aumente a versão em vez de reutilizar uma tag. Se o npm publicar mas o passo do GitHub Release falhar, crie o release manualmente com `gh release create` (ou atualize um existente com `gh release edit`); rodar o workflow de novo não republica a versão existente.
-
-O `prepack` continua rodando `typecheck` e `build` antes de empacotar.
+A tag precisa corresponder à `version` do `package.json`; aumente a versão em vez de reutilizar uma tag. O `prepack` roda `typecheck` e `test` antes de empacotar.
 
 ## Notas
 
-- A API de GUI do OpenCode Desktop é experimental (`gui-experimental`).
+- A API de plugins GUI do desktop é experimental (`gui-experimental`, contrato 1.21).
 - Nenhuma ação de push, pull, commit, merge, delete ou PR é executada automaticamente; tudo é explícito e as ações destrutivas pedem confirmação.
 - `commit all` adiciona todas as alterações (`git add -A`) antes de commitar.
 - `commit selected` faz o commit somente dos paths marcados (e renames detectados) com `git commit --only`; o que já estava staged em outros arquivos é preservado — não é `git commit -a`.

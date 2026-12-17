@@ -1,5 +1,5 @@
 // Pure lane layout of the commit graph.
-const { laneX } = require("./graph-theme.js")
+const { laneX, MAX_LANES } = require("./graph-theme.js")
 
 function buildGraph(commits) {
   const active = []
@@ -92,4 +92,37 @@ function buildEdges(rows, commits, centers, totalHeight) {
   return edges
 }
 
-module.exports = { buildGraph, buildEdges, FALLBACK_ROW_HEIGHT }
+// How one graph row is drawn: vertical lane segments plus the horizontal
+// elbows that route a commit's extra parents into their own lanes.
+function rowLanes(row, lanes) {
+  const lane = Math.min(Math.max(row && typeof row.lane === "number" ? row.lane : 0, 0), MAX_LANES - 1)
+  const limit = Math.min(Math.max(lanes || 1, lane + 1), MAX_LANES)
+  const within = (value) => typeof value === "number" && value >= 0 && value < limit
+  const top = new Set((row && row.top ? row.top : []).filter(within))
+  const bottom = new Set((row && row.bottom ? row.bottom : []).filter(within))
+  const parents = new Set((row && row.parents ? row.parents : []).filter(within))
+  const rails = []
+
+  for (let index = 0; index < limit; index += 1) {
+    const hasTop = top.has(index)
+    const hasBottom = bottom.has(index) || parents.has(index)
+    if (index === lane) {
+      if (hasTop) rails.push({ lane: index, from: "top", to: "center" })
+      if (hasBottom) rails.push({ lane: index, from: "center", to: "bottom" })
+    } else if (hasTop && hasBottom) {
+      rails.push({ lane: index, from: "top", to: "bottom" })
+    } else if (hasTop) {
+      rails.push({ lane: index, from: "top", to: "center" })
+    } else if (hasBottom) {
+      rails.push({ lane: index, from: "center", to: "bottom" })
+    }
+  }
+
+  const connectors = []
+  for (const parentLane of [...parents].sort((a, b) => a - b)) {
+    if (parentLane !== lane) connectors.push({ from: lane, to: parentLane })
+  }
+  return { lane, limit, rails, connectors }
+}
+
+module.exports = { buildGraph, buildEdges, rowLanes, FALLBACK_ROW_HEIGHT }

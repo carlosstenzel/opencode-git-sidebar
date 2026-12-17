@@ -3,8 +3,8 @@
 const plugin = require("@opencode/plugin")
 const ui = require("@opencode/ui")
 const { classify, splitPath, parseDiff, statBlocks, CHANGE_KINDS } = require("./diff.js")
-const { buildGraph } = require("./graph.js")
-const { laneColor, laneWidth, MAX_LANES } = require("./graph-theme.js")
+const { buildGraph, rowLanes } = require("./graph.js")
+const { laneColor, laneWidth, laneX, MAX_LANES } = require("./graph-theme.js")
 const { errorMessage, createLatestGuard, relative } = require("./ui-helpers.js")
 const { validateUrl } = require("./url.js")
 const { createRunner } = require("./git-exec.js")
@@ -681,48 +681,108 @@ module.exports = plugin.defineWindow((ctx) => {
     return ui.row({ key, align: "center", gap: 4 }, children)
   }
 
-  function graphGutter(row, lanes, key) {
-    const width = Math.min(Math.max(lanes || 1, 1), MAX_LANES) * 10 + 4
-    const spans = []
-    const count = Math.min(Math.max(lanes || 1, row.lane + 1), MAX_LANES)
-    for (let lane = 0; lane < count; lane++) {
-      const active =
-        lane === row.lane ||
-        (row.top && row.top.includes(lane)) ||
-        (row.bottom && row.bottom.includes(lane))
-      spans.push(
-        ui.box({
-          key: `${key}-l${lane}`,
-          w: 2,
-          h: 22,
-          radius: 1,
-          fill: active ? laneColor(lane) : "border-weak",
-        }),
+  const GRAPH_ROW_HEIGHT = 38
+  const COMMIT_GRAPH_ROW_HEIGHT = 44
+
+  function graphGutter(row, lanes, key, minHeight = GRAPH_ROW_HEIGHT) {
+    const lanesInfo = rowLanes(row, lanes)
+    const width = laneWidth(lanesInfo.limit) + 4
+    const children = []
+    for (const rail of lanesInfo.rails) {
+      const x = laneX(rail.lane) + 2
+      const color = laneColor(rail.lane)
+      if (rail.from === "top" && rail.to === "bottom") {
+        children.push(
+          ui.box({
+            key: `${key}-line-${rail.lane}`,
+            w: 2,
+            radius: 1,
+            fill: color,
+            pin: { left: x - 1, top: 0, bottom: 0 },
+          }),
+        )
+      } else if (rail.from === "top") {
+        children.push(
+          ui.box({
+            key: `${key}-line-${rail.lane}`,
+            w: 2,
+            h: "50%",
+            radius: 1,
+            fill: color,
+            pin: { left: x - 1, top: 0 },
+          }),
+        )
+      } else {
+        children.push(
+          ui.box({
+            key: `${key}-line-${rail.lane}`,
+            w: 2,
+            h: "50%",
+            radius: 1,
+            fill: color,
+            pin: { left: x - 1, bottom: 0 },
+          }),
+        )
+      }
+    }
+    for (const connector of lanesInfo.connectors) {
+      const x1 = laneX(connector.from) + 2
+      const x2 = laneX(connector.to) + 2
+      const left = Math.min(x1, x2)
+      const span = Math.max(Math.abs(x2 - x1), 2)
+      children.push(
+        ui.box(
+          {
+            key: `${key}-elbow-${connector.to}`,
+            w: span,
+            align: "center",
+            justify: "center",
+            pin: { left: left - 1, top: 0, bottom: 0 },
+          },
+          [
+            ui.box({
+              key: `${key}-elbow-line-${connector.to}`,
+              w: "full",
+              h: 2,
+              radius: 1,
+              fill: laneColor(connector.to),
+            }),
+          ],
+        ),
       )
     }
-    return ui.col(
+    const dotX = laneX(lanesInfo.lane) + 2
+    children.push(
+      ui.box(
+        {
+          key: `${key}-dot-layer`,
+          w: 10,
+          align: "center",
+          justify: "center",
+          pin: { left: dotX - 5, top: 0, bottom: 0 },
+        },
+        [
+          ui.box({
+            key: `${key}-dot`,
+            w: 8,
+            h: 8,
+            radius: 4,
+            fill: laneColor(lanesInfo.lane),
+          }),
+        ],
+      ),
+    )
+    return ui.box(
       {
         key,
         w: width,
         minW: width,
-        minH: 26,
+        minH: minHeight,
         align: "center",
         justify: "center",
         gap: 0,
       },
-      [
-        ui.row(
-          { key: `${key}-rails`, gap: 6, align: "center", justify: "center" },
-          spans,
-        ),
-        ui.box({
-          key: `${key}-dot`,
-          w: 8,
-          h: 8,
-          radius: 4,
-          fill: laneColor(row.lane),
-        }),
-      ],
+      children,
     )
   }
 
@@ -1035,7 +1095,7 @@ module.exports = plugin.defineWindow((ctx) => {
       ])
     }
     return ui.col(
-      { key: "branch-graph", w: "full", gap: 2 },
+      { key: "branch-graph", w: "full", gap: 0 },
       rows.map(({ row, commit }, index) => {
         if (!commit) return null
         const branch = branchAt(entry, commit)
@@ -1046,7 +1106,7 @@ module.exports = plugin.defineWindow((ctx) => {
             size: 14,
             color: branch && branch.current ? "status-success" : "icon-weak",
           }),
-          ui.col({ key: "info", grow: 1, minW: 0, gap: 1 }, [
+          ui.col({ key: "info", grow: 1, minW: 0, gap: 1, justify: "center" }, [
             ui.text(commit.subject || commit.short, {
               key: "subject",
               size: 12,
@@ -1073,11 +1133,13 @@ module.exports = plugin.defineWindow((ctx) => {
           {
             key: `graph-${commit.hash}`,
             w: "full",
+            h: GRAPH_ROW_HEIGHT,
             gap: 6,
             align: "center",
-            pad: 4,
+            px: 4,
             radius: 6,
             hover: "surface-hover",
+            press: "surface-press",
           },
           children,
         )
@@ -1143,68 +1205,48 @@ module.exports = plugin.defineWindow((ctx) => {
     }
     const layout = buildGraph(entry.commits)
     return ui.col(
-      { key: "commits", w: "full", gap: 2 },
+      { key: "commits", w: "full", gap: 0 },
       entry.commits.map((commit, index) => {
-        const row = layout.rows[index] || { lane: 0, top: [], bottom: [] }
+        const row = layout.rows[index] || { lane: 0, top: [], bottom: [], parents: [] }
         const files = commit.files || []
         const open = entry.expanded === commit.hash && files.length > 0
-        const children = [
-          graphGutter(row, layout.lanes, `cg-${index}`),
-          ui.col({ key: "main", grow: 1, minW: 0, gap: 2 }, [
-            ui.row({ key: "top", w: "full", gap: 6, align: "center", wrap: true }, [
-              ui.text(commit.short, {
-                key: "short",
-                size: 11,
-                mono: true,
-                tabular: true,
-                color: "text-weak",
-              }),
-              ui.text(commit.subject, {
-                key: "subject",
-                size: 13,
-                color: "text-strong",
-                grow: 1,
-                wrap: true,
-              }),
-              ...refChips(`crefs-${index}`, commit.refs, 2),
-            ]),
-            ui.row({ key: "meta", w: "full", gap: 6, align: "center", wrap: true }, [
-              ui.text(
-                `${commit.author} · ${relative(commit.date, I18n.T("git.now"))}`,
-                { key: "author", size: 11, color: "text-weak", grow: 1, truncate: true },
-              ),
-              chip("files", `${files.length} ${I18n.T("git.files")}`),
-            ]),
+        const main = [
+          ui.row({ key: "top", w: "full", gap: 6, align: "center" }, [
+            ui.text(commit.short, {
+              key: "short",
+              size: 11,
+              mono: true,
+              tabular: true,
+              color: "text-weak",
+            }),
+            ui.text(commit.subject, {
+              key: "subject",
+              size: 13,
+              color: "text-strong",
+              grow: 1,
+              minW: 0,
+              truncate: true,
+              help: commit.subject,
+            }),
+            ...refChips(`crefs-${index}`, commit.refs, 2),
+          ]),
+          ui.row({ key: "meta", w: "full", gap: 6, align: "center" }, [
+            ui.text(
+              `${commit.author} · ${relative(commit.date, I18n.T("git.now"))}`,
+              { key: "author", size: 11, color: "text-weak", grow: 1, minW: 0, truncate: true },
+            ),
+            chip("files", `${files.length} ${I18n.T("git.files")}`),
           ]),
         ]
-        const childrenWithFiles = [
-          ui.row(
-            {
-              key: "row",
-              w: "full",
-              gap: 6,
-              align: "start",
-              pad: 4,
-              radius: 6,
-              hover: "surface-hover",
-              role: files.length ? "button" : undefined,
-              cursor: files.length ? "pointer" : undefined,
-              onPress: files.length
-                ? view.Handler(() => toggleExpanded(entry, commit.hash))
-                : undefined,
-            },
-            children,
-          ),
-        ]
         if (open) {
-          childrenWithFiles.push(
+          main.push(
             ui.col(
               {
                 key: "commit-files",
                 w: "full",
                 gap: 1,
-                pl: laneWidth(layout.lanes) + 16,
-                pb: 4,
+                pl: 4,
+                pt: 2,
               },
               files.map((file, fileIndex) =>
                 ui.row({ key: `file-${fileIndex}`, w: "full", gap: 4, align: "center" }, [
@@ -1222,7 +1264,29 @@ module.exports = plugin.defineWindow((ctx) => {
             ),
           )
         }
-        return ui.col({ key: `commit-${commit.hash}`, w: "full", gap: 1 }, childrenWithFiles)
+        return ui.row(
+          {
+            key: `commit-${commit.hash}`,
+            w: "full",
+            gap: 6,
+            align: "stretch",
+            px: 4,
+            radius: 6,
+            hover: "surface-hover",
+            role: files.length ? "button" : undefined,
+            cursor: files.length ? "pointer" : undefined,
+            onPress: files.length
+              ? view.Handler(() => toggleExpanded(entry, commit.hash))
+              : undefined,
+          },
+          [
+            graphGutter(row, layout.lanes, `cg-${index}`, COMMIT_GRAPH_ROW_HEIGHT),
+            ui.col(
+              { key: "main", grow: 1, minW: 0, gap: 2, py: 4, justify: "center" },
+              main,
+            ),
+          ],
+        )
       }),
     )
   }

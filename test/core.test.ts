@@ -82,6 +82,36 @@ test("graph layout follows parents and lane colours are semantic tokens", () => 
   assert.ok(theme.laneColor(0).startsWith("text-") || theme.laneColor(0).startsWith("status-"))
   const edges = graph.buildEdges(layout.rows, commits, [10, 30, 50], 70)
   assert.ok(edges.length >= 2)
+
+  const info = graph.rowLanes(layout.rows[1], layout.lanes)
+  assert.deepEqual(info.connectors, [])
+  assert.deepEqual(info.rails, [
+    { lane: 0, from: "top", to: "center" },
+    { lane: 0, from: "center", to: "bottom" },
+  ])
+})
+
+test("graph rows expose extra lanes, rails and merge connectors", () => {
+  const commits = [
+    { hash: "m", parents: ["a", "b"] },
+    { hash: "a", parents: ["c"] },
+    { hash: "b", parents: ["c"] },
+    { hash: "c", parents: [] },
+  ]
+  const layout = graph.buildGraph(commits)
+  assert.equal(layout.lanes, 2)
+
+  const merge = graph.rowLanes(layout.rows[0], layout.lanes)
+  assert.equal(merge.lane, 0)
+  assert.equal(merge.limit, 2)
+  assert.deepEqual(merge.connectors, [{ from: 0, to: 1 }])
+  assert.ok(merge.rails.some((rail: { lane: number; from: string; to: string }) => rail.lane === 0 && rail.to === "bottom"))
+  assert.ok(merge.rails.some((rail: { lane: number; from: string; to: string }) => rail.lane === 1 && rail.to === "bottom"))
+
+  const join = graph.rowLanes(layout.rows[2], layout.lanes)
+  assert.equal(join.lane, 1)
+  assert.deepEqual(join.connectors, [{ from: 1, to: 0 }])
+  assert.ok(join.rails.some((rail: { lane: number; from: string; to: string }) => rail.lane === 0 && rail.from === "top" && rail.to === "bottom"))
 })
 
 test("ui helpers, url validation, guards and checks parsing", () => {

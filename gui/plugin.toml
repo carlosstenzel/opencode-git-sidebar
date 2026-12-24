@@ -1,6 +1,6 @@
 id = "git-sidebar"
 name = "Git Sidebar"
-version = "0.2.0"
+version = "0.3.0"
 contract = "1.21"
 description = "Git, pull requests, issues, commits, branches, files and diffs in an OpenCode Desktop side panel."
 entry = "init.js"

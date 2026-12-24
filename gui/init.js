@@ -84,7 +84,7 @@ module.exports = plugin.defineWindow((ctx) => {
   const Dialog = ctx.GetService("Dialog")
 
   const runner = createRunner(Process)
-  const rpc = createGitBackend(runner)
+  const rpc = createGitBackend(runner, (key, args) => I18n.T(key, args))
   const changed = ctx.CreateSignal()
   const diffChanged = ctx.CreateSignal()
   const filterEditor = ctx.CreateEditor("")

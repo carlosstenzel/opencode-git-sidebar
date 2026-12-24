@@ -24,7 +24,8 @@ function commitPathsForSelection(selected, changes) {
   return result
 }
 
-function createCommitSelected(runner) {
+function createCommitSelected(runner, translate) {
+  const t = translate || ((key) => ({ "git.error.noFiles": "Nenhum arquivo válido selecionado", "git.result.commit": "commit criado" })[key] || key)
   async function planCommitSelected(directory, selected) {
     const root = await runner.repoRoot(directory)
     const raw = await runner.runRaw("git", ["status", "--porcelain", "-z"], directory)
@@ -96,7 +97,7 @@ function createCommitSelected(runner) {
   async function commitSelectedPaths(directory, message, files) {
     const { root, commitPaths, intentPaths } = await planCommitSelected(directory, files)
     if (!commitPaths.length) {
-      return { ok: false, text: "Nenhum arquivo válido selecionado" }
+      return { ok: false, text: t("git.error.noFiles") }
     }
 
     const intentArgs = intentPaths.map((p) => `:(literal)${p}`)
@@ -107,7 +108,7 @@ function createCommitSelected(runner) {
         await runner.run("git", ["add", "-N", "--", ...intentArgs], root)
       }
       const text = await runner.run("git", ["commit", "--only", "-m", message, "--", ...commitArgs], root)
-      return { ok: true, text: text || "commit criado" }
+      return { ok: true, text: text || t("git.result.commit") }
     } catch (error) {
       if (intentPaths.length) {
         await runner.run("git", ["reset", "-q", "--", ...intentArgs], root).catch(() => {})

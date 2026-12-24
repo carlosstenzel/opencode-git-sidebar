@@ -104,5 +104,19 @@
   "git.open": "Abrir painel Git",
   "git.cancel": "Cancelar",
   "git.open.failed": "Não foi possível abrir o link",
-  "git.diff.title": "Diff"
+  "git.diff.title": "Diff",
+  "git.action.checkout": "trocar",
+  "git.action.create": "criar",
+  "git.action.delete": "excluir",
+  "git.action.merge": "mesclar",
+  "git.result.branch": "Branch {{action}} concluída",
+  "git.result.pull": "Pull concluído",
+  "git.result.push": "Push concluído",
+  "git.result.commit": "Commit criado",
+  "git.result.pr": "PR criado",
+  "git.error.branchName": "Nome de branch inválido",
+  "git.error.branchAction": "Ação de branch inválida",
+  "git.error.emptyMessage": "Mensagem vazia",
+  "git.error.noFiles": "Nenhum arquivo válido selecionado",
+  "git.error.invalidPath": "Caminho inválido"
 }

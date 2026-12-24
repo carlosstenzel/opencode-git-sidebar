@@ -24,6 +24,7 @@ Plugin de GUI para o **OpenCode Desktop em Rust** (API de plugins GUI do desktop
 - Pílula acima do composer com PRs abertos do diretório da sessão.
 - Comandos na paleta: `Git: open panel`, `Git: push branch`, `Git: pull`, `Git: create pull request`, `Git: commit all changes`, `Git: commit selected files`.
 - Executa `git` e `gh` pelo serviço `Process` do desktop com a capability `process`.
+- Idiomas da interface: English, Português (Brasil) e 简体中文 — acompanha o idioma do app desktop (`gui/locales/en.json`, `br.json`, `zh.json`).
 
 ## Prévia
 

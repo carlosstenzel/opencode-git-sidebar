@@ -104,5 +104,19 @@
   "git.open": "Open Git panel",
   "git.cancel": "Cancel",
   "git.open.failed": "Could not open link",
-  "git.diff.title": "Diff"
+  "git.diff.title": "Diff",
+  "git.action.checkout": "checkout",
+  "git.action.create": "create",
+  "git.action.delete": "delete",
+  "git.action.merge": "merge",
+  "git.result.branch": "Branch {{action}} completed",
+  "git.result.pull": "Pull completed",
+  "git.result.push": "Push completed",
+  "git.result.commit": "Commit created",
+  "git.result.pr": "PR created",
+  "git.error.branchName": "Invalid branch name",
+  "git.error.branchAction": "Invalid branch action",
+  "git.error.emptyMessage": "Commit message is empty",
+  "git.error.noFiles": "No valid file selected",
+  "git.error.invalidPath": "Invalid path"
 }

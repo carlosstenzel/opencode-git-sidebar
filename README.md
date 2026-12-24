@@ -24,6 +24,7 @@ A GUI plugin for the **Rust-based OpenCode Desktop** (desktop GUI plugin API, co
 - Pill above the composer with open PRs for the session directory.
 - Palette commands: `Git: open panel`, `Git: push branch`, `Git: pull`, `Git: create pull request`, `Git: commit all changes`, `Git: commit selected files`.
 - Runs `git` and `gh` through the desktop `Process` service capability (`process`).
+- Interface languages: English, Português (Brasil) and 简体中文 — follows the desktop app's language (`gui/locales/en.json`, `br.json`, `zh.json`).
 
 ## Preview
 

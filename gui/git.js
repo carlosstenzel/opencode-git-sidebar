@@ -18,9 +18,26 @@ function parseChecks(rollup) {
   return "none"
 }
 
-function createGitBackend(runner) {
+const DEFAULT_MESSAGES = {
+  "git.error.branchName": "Nome de branch inválido",
+  "git.error.branchAction": "Ação de branch inválida",
+  "git.error.emptyMessage": "Mensagem vazia",
+  "git.error.noFiles": "Nenhum arquivo válido selecionado",
+  "git.error.invalidPath": "Caminho inválido",
+  "git.result.branch": ({ action }) => `branch ${action} concluído`,
+  "git.result.pull": "pull concluído",
+  "git.result.push": "push concluído",
+  "git.result.commit": "commit criado",
+  "git.result.pr": "PR criado",
+}
+
+function createGitBackend(runner, translate) {
+  const t = translate || ((key, args) => {
+    const message = DEFAULT_MESSAGES[key]
+    return typeof message === "function" ? message(args || {}) : message || key
+  })
   const read = createGitRead(runner)
-  const selected = createCommitSelected(runner)
+  const selected = createCommitSelected(runner, t)
 
   function runResult(fallback, action) {
     return action().then(
@@ -97,7 +114,7 @@ function createGitBackend(runner) {
   }
 
   async function branchAction(directory, action, name) {
-    if (!safeRef(name)) return { ok: false, text: "Nome de branch inválido" }
+    if (!safeRef(name)) return { ok: false, text: t("git.error.branchName") }
     const args =
       action === "checkout"
         ? ["checkout", name]
@@ -108,22 +125,22 @@ function createGitBackend(runner) {
             : action === "merge"
               ? ["merge", name, "--no-edit"]
               : null
-    if (!args) return { ok: false, text: "Ação de branch inválida" }
-    return runResult(`branch ${action} concluído`, () => runner.run("git", args, directory))
+    if (!args) return { ok: false, text: t("git.error.branchAction") }
+    return runResult(t("git.result.branch", { action: t(`git.action.${action}`) }), () => runner.run("git", args, directory))
   }
 
   async function pull(directory) {
-    return runResult("pull concluído", () => runner.run("git", ["pull", "--ff-only"], directory))
+    return runResult(t("git.result.pull"), () => runner.run("git", ["pull", "--ff-only"], directory))
   }
 
   async function push(directory) {
-    return runResult("push concluído", () => runner.run("git", ["push", "-u", "origin", "HEAD"], directory))
+    return runResult(t("git.result.push"), () => runner.run("git", ["push", "-u", "origin", "HEAD"], directory))
   }
 
   async function commit(directory, message) {
     const text = String(message || "")
-    if (!text.trim()) return { ok: false, text: "Mensagem vazia" }
-    return runResult("commit criado", async () => {
+    if (!text.trim()) return { ok: false, text: t("git.error.emptyMessage") }
+    return runResult(t("git.result.commit"), async () => {
       await runner.run("git", ["add", "-A"], directory)
       return runner.run("git", ["commit", "-m", text], directory)
     })
@@ -131,9 +148,9 @@ function createGitBackend(runner) {
 
   async function commitSelected(directory, message, files) {
     const text = String(message || "")
-    if (!text.trim()) return { ok: false, text: "Mensagem vazia" }
+    if (!text.trim()) return { ok: false, text: t("git.error.emptyMessage") }
     const safeFiles = (Array.isArray(files) ? files : []).filter(safePath)
-    if (!safeFiles.length) return { ok: false, text: "Nenhum arquivo válido selecionado" }
+    if (!safeFiles.length) return { ok: false, text: t("git.error.noFiles") }
     try {
       return await selected.commitSelectedPaths(directory, text, safeFiles)
     } catch (cause) {
@@ -142,7 +159,7 @@ function createGitBackend(runner) {
   }
 
   async function fileDiff(directory, path, from) {
-    if (!safePath(path) || (from !== undefined && !safePath(from))) return { text: "Caminho inválido" }
+    if (!safePath(path) || (from !== undefined && !safePath(from))) return { text: t("git.error.invalidPath") }
     const root = await runner.repoRoot(directory)
     const othersRaw = await runner.runRaw(
       "git",
@@ -173,7 +190,7 @@ function createGitBackend(runner) {
   async function pr(directory, title) {
     const args = ["pr", "create", "--fill"]
     if (title) args.push("--title", title)
-    return runResult("PR criado", () => runner.run("gh", args, directory))
+    return runResult(t("git.result.pr"), () => runner.run("gh", args, directory))
   }
 
   return {

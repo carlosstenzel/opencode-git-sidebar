@@ -9,7 +9,8 @@ const manifest = read("../gui/plugin.toml")
 const init = read("../gui/init.js")
 const packageJson = JSON.parse(read("../package.json"))
 const en = JSON.parse(read("../gui/locales/en.json"))
-const pt = JSON.parse(read("../gui/locales/pt.json"))
+const br = JSON.parse(read("../gui/locales/br.json"))
+const zh = JSON.parse(read("../gui/locales/zh.json"))
 const guiFiles = readdirSync(fileURLToPath(new URL("../gui", import.meta.url)))
   .filter((name: string) => name.endsWith(".js"))
   .map((name: string) => read(`../gui/${name}`))
@@ -128,22 +129,26 @@ test("URL opening only accepts http and https", () => {
 
 test("locale catalogs have the same keys, placeholders and non-empty copy", () => {
   const enKeys = Object.keys(en).sort()
-  const ptKeys = Object.keys(pt).sort()
-  assert.deepEqual(ptKeys, enKeys)
   assert.ok(enKeys.length > 80)
   const placeholders = (value: string) =>
     [...value.matchAll(/\{\{(\w+)\}\}/g)].map((match) => match[1]).sort()
+  for (const [locale, catalog] of [["br", br], ["zh", zh]] as const) {
+    assert.deepEqual(Object.keys(catalog).sort(), enKeys, `${locale} keys differ`)
+    for (const key of enKeys) {
+      assert.equal(typeof catalog[key], "string", `${key} ${locale}`)
+      assert.ok(catalog[key].length > 0, `${key} ${locale} empty`)
+      assert.deepEqual(placeholders(catalog[key]), placeholders(en[key]), `${key} ${locale} placeholders differ`)
+    }
+  }
   for (const key of enKeys) {
     assert.equal(typeof en[key], "string", `${key} en`)
-    assert.equal(typeof pt[key], "string", `${key} pt`)
     assert.ok(en[key].length > 0, `${key} en empty`)
-    assert.ok(pt[key].length > 0, `${key} pt empty`)
-    assert.deepEqual(placeholders(pt[key]), placeholders(en[key]), `${key} placeholders differ`)
   }
   for (const key of ["git.files.count.other", "git.files.selected.other", "git.branch.checkout.confirm"]) {
     assert.ok(en[key].includes("{{"), `${key} should keep its placeholder`)
   }
   assert.ok(en["git.files.count.one"].includes("{{count}}"))
+  assert.equal(existsSync(fileURLToPath(new URL("../gui/locales/pt.json", import.meta.url))), false)
 })
 
 test("local icons are sanitized currentColor SVGs", () => {
